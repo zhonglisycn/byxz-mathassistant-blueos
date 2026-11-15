@@ -34,3 +34,9 @@ yarn-error.log*
 
 # 预览脚本用的临时产物
 tools/_*.mjs
+
+# Windows 保留设备名（MSYS 下会显示为条目，不是真实文件）
+CON
+PRN
+AUX
+NUL
