@@ -1,48 +1,106 @@
 <template>
   <div class="page circuit">
     <div class="stage">
-    <div class="hd">
-      <text class="back" @click="back">‹</text>
-      <text class="title">电路图</text>
-      <text class="tpl" @click="cycleTemplate">模板</text>
-    </div>
 
-    <div class="tabs">
-      <div class="tab {{mode=='schematic' ? 'tab-on' : 'tab-off'}}" @click="setMode('schematic')">
-        <text class="tab-t">电路图</text>
+      <div class="hd">
+        <text class="back" @click="back">‹</text>
+        <text class="title">电路图</text>
+        <text class="hbtn" @click="cycleTemplate">模板</text>
+        <text class="hbtn hbtn2" @click="openSlots">存档</text>
       </div>
-      <div class="tab {{mode=='real' ? 'tab-on' : 'tab-off'}}" @click="setMode('real')">
-        <text class="tab-t">实物图</text>
+
+      <div class="tabs">
+        <div class="tab {{mode=='schematic' ? 'tab-on' : 'tab-off'}}" @click="setMode('schematic')">
+          <text class="tab-t">电路图</text>
+        </div>
+        <div class="tab {{mode=='physical' ? 'tab-on' : 'tab-off'}}" @click="setMode('physical')">
+          <text class="tab-t">实物图</text>
+        </div>
       </div>
-    </div>
 
-    <text class="status">{{status}}</text>
-    <div class="clr" @click="clearAll"><text class="clr-t">清空</text></div>
-
-    <div class="line line-empty" for="{{guides}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px"></div>
-
-    <div class="line {{$item.cls}}" for="{{lines}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px"></div>
-
-    <div class="slot" for="{{slots}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px" @click="tapEdge($item.a, $item.b)"></div>
-
-    <div class="comp" for="{{comps}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.cw}}px;height:{{$item.ch}}px;min-width:{{$item.cw}}px;min-height:{{$item.ch}}px" @click="tapComp($item.id)">
-      <text class="clabel">{{$item.label}}</text>
-      <image class="cimg" src="{{$item.img}}" style="left:{{$item.ix}}px;top:{{$item.iy}}px;width:{{$item.iw}}px;height:{{$item.ih}}px"></image>
-      <text class="creading" if="{{$item.curText}}">{{$item.curText}}</text>
-    </div>
-
-    <div class="node" for="{{nodes}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px">
-      <div class="ndot"></div>
-    </div>
-
-    <div class="palette" if="{{mode=='schematic'}}">
-      <div class="pbtn {{$item.on}}" for="{{paletteItems}}" tid="i" @click="setPalette($item.k)">
-        <image class="pimg" if="{{$item.icon}}" src="{{$item.icon}}"></image>
-        <text class="pbtn-t">{{$item.name}}</text>
+      <div class="status {{stCls}}">
+        <text class="st-t">{{status}}</text>
       </div>
-    </div>
 
-    <text class="hint">{{hintText}}</text>
+      <div class="guide" for="{{guides}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px"></div>
+
+      <div class="wire {{$item.cls}}" for="{{wires}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px"></div>
+
+      <div class="slot" for="{{slots}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px" @click="tapSlot($item.a, $item.b)"></div>
+
+      <div class="sp" for="{{splitPts}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:36px;height:36px" @click="tapSplit($item.i)">
+        <div class="spdot"></div>
+      </div>
+      <div class="comp {{$item.sel}}" for="{{comps}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px;min-width:{{$item.w}}px;min-height:{{$item.h}}px" @click="tapComp($item.key)">
+        <image class="cimg" src="{{$item.img}}" style="left:{{$item.ix}}px;top:{{$item.iy}}px;width:{{$item.iw}}px;height:{{$item.ih}}px;min-width:{{$item.iw}}px;min-height:{{$item.ih}}px"></image>
+      </div>
+
+      <text class="ctag" for="{{tags}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:{{$item.w}}px;height:{{$item.h}}px">{{$item.txt}}</text>
+
+      <div class="node {{$item.cls}}" for="{{nodes}}" tid="i" style="left:{{$item.x}}px;top:{{$item.y}}px;width:46px;height:46px;min-width:46px;min-height:46px" @click="tapNode($item.i)">
+        <div class="ndot"></div>
+      </div>
+
+      <div class="pal" if="{{!sel}}">
+        <div class="pbtn {{$item.on}}" for="{{palette}}" tid="i" @click="setPick($item.k)">
+          <text class="pbtn-t">{{$item.name}}</text>
+        </div>
+      </div>
+
+      <text class="hint" if="{{!sel}}">{{hint}}</text>
+
+      <div class="panel" if="{{sel}}">
+        <div class="p-row1">
+          <text class="p-name">{{panel.name}}</text>
+          <text class="p-del" @click="deleteSel">删除</text>
+        </div>
+        <text class="p-read">{{panel.reading}}</text>
+        <div class="p-step" if="{{panel.canValue}}">
+          <div class="st-btn" @click="stepValue(-1)"><text class="st-bt">−</text></div>
+          <text class="st-val">{{panel.valueText}}</text>
+          <div class="st-btn" @click="stepValue(1)"><text class="st-bt">+</text></div>
+        </div>
+        <div class="p-acts">
+          <div class="a-btn" if="{{panel.hasRange}}" @click="cycleRange"><text class="a-bt">{{panel.rangeText}}</text></div>
+          <div class="a-btn" if="{{panel.hasState}}" @click="toggleState"><text class="a-bt">{{panel.stateText}}</text></div>
+          <div class="a-btn a-done" @click="closeSel"><text class="a-bt">完成</text></div>
+        </div>
+      </div>
+
+      <div class="mask" if="{{slotView}}" @click="closeSlots"></div>
+      <div class="sheet" if="{{slotView}}">
+        <div class="s-head">
+          <text class="s-title">我的电路</text>
+          <text class="s-save" @click="saveSlot">保存当前</text>
+        </div>
+        <div class="s-list">
+          <div class="s-row" for="{{saves}}" tid="i">
+            <div class="s-main" @click="loadSlot($item.i)">
+              <text class="s-name">{{$item.n}}</text>
+              <text class="s-time">{{$item.tm}}</text>
+            </div>
+            <text class="s-del" @click="delSlot($item.i)">删</text>
+          </div>
+          <text class="s-empty" if="{{saves.length == 0}}">还没有存过电路，点右上角「保存当前」存一套</text>
+        </div>
+        <div class="s-foot">
+          <text class="s-btn" @click="clearAll">清空当前</text>
+          <text class="s-btn s-ok" @click="closeSlots">完成</text>
+        </div>
+      </div>
+
+      <div class="mask" if="{{drawer}}" @click="closeDrawer"></div>
+      <div class="drawer" if="{{drawer}}">
+        <text class="d-title">选择元件</text>
+        <div class="d-grid">
+          <div class="d-tile {{$item.on}}" for="{{parts}}" tid="i" @click="pickPart($item.k)">
+            <image class="d-img" src="{{$item.icon}}" style="height:{{$item.ih}}px;min-height:{{$item.ih}}px"></image>
+            <text class="d-name">{{$item.name}}</text>
+          </div>
+        </div>
+      </div>
+
+      <text class="toast" if="{{toast}}">{{toast}}</text>
     </div>
   </div>
 </template>
@@ -50,16 +108,82 @@
 <script>
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
-import { analyzeCircuit } from '../../common/core/circuit.js'
+import { loadKey, saveKey } from '../../common/core/util.js'
+import { PARTS, PART_ORDER, analyzeCircuit, makeEdge, partOf, typeName, hasValue, readingOf } from '../../common/core/circuit.js'
 
-const NX = [54, 162, 270, 378]
-const NY = [128, 216, 304, 392]
+// 7×7 半步网格：偶数格是初始节点，奇数格是导线中点（点中点就分叉出一个新节点）
+const COL_X = [54, 108, 162, 216, 270, 324, 378]
+const ROW_Y = [128, 165, 202, 239, 276, 313, 350]
+const GRID = 7
+const STORE_KEY = 'ma_circuit_v3'
+
+// 电流表/电压表的量程档（照搬上游 meterRanges：0.6A/3A、3V/15V）
+const RANGES = { ammeter: [0.6, 3], voltmeter: [3, 15] }
+const RANGE_UNIT = { ammeter: 'A', voltmeter: 'V' }
+const SLOT_KEY = 'ma_circuit_slots'
+
+function cid(r, c) { return r * GRID + c }
+/** 旧 4×4 下标 -> 新网格 id（模板沿用它，免得重排常量表） */
+function oldId(i) { return cid(Math.floor(i / 4) * 2, (i % 4) * 2) }
+const BASE_NODES = []
+for (let br = 0; br < 4; br++) {
+  for (let bc = 0; bc < 4; bc++) BASE_NODES.push(cid(br * 2, bc * 2))
+}
+
+/** 素材高度表（横向素材统一 156 宽，纵向是它的旋转版），页面按宽度铺开、按它算高度 */
+const ART_H = {
+  'schematic_wire_on': 111,
+  'physical_wire_on': 111,
+  'schematic_battery_on': 73,
+  'schematic_battery_rev': 73,
+  'schematic_lamp_off': 77,
+  'schematic_lamp_on': 77,
+  'schematic_switch_closed': 13,
+  'schematic_switch_open': 42,
+  'schematic_ammeter_ammeter': 77,
+  'schematic_voltmeter_meter': 77,
+  'schematic_resistor_on': 41,
+  'schematic_rheostat_on': 106,
+  'schematic_motor_off': 77,
+  'schematic_motor_on': 77,
+  'schematic_bell_off': 41,
+  'schematic_bell_on': 70,
+  'schematic_buzzer_off': 63,
+  'schematic_buzzer_on': 63,
+  'schematic_heater_cold': 75,
+  'schematic_heater_hot': 75,
+  'schematic_fuse_good': 38,
+  'schematic_fuse_blown': 38,
+  'schematic_capacitor_on': 69,
+  'schematic_inductor_on': 31,
+  'physical_battery_on': 91,
+  'physical_lamp_off': 118,
+  'physical_lamp_on': 118,
+  'physical_switch_closed': 66,
+  'physical_switch_open': 91,
+  'physical_ammeter_ammeter': 131,
+  'physical_voltmeter_meter': 131,
+  'physical_resistor_on': 55,
+  'physical_rheostat_on': 121,
+  'physical_motor_off': 91,
+  'physical_motor_on': 91,
+  'physical_bell_off': 128,
+  'physical_bell_on': 128,
+  'physical_buzzer_off': 52,
+  'physical_buzzer_on': 52,
+  'physical_heater_cold': 75,
+  'physical_heater_hot': 75,
+  'physical_fuse_good': 46,
+  'physical_fuse_blown': 46,
+  'physical_capacitor_on': 75,
+  'physical_inductor_on': 72,
+}
 
 const TEMPLATES = [
   {
     name: '串联',
     edges: [
-      [0, 1, 'bulb'], [1, 2, 'bulb'], [2, 3, 'wire'],
+      [0, 1, 'lamp'], [1, 2, 'lamp'], [2, 3, 'wire'],
       [3, 7, 'wire'], [7, 11, 'switch'], [11, 15, 'wire'],
       [15, 14, 'wire'], [14, 13, 'battery'], [13, 12, 'wire'],
       [12, 8, 'wire'], [8, 4, 'wire'], [4, 0, 'wire'],
@@ -70,8 +194,8 @@ const TEMPLATES = [
     edges: [
       [0, 4, 'wire'], [4, 8, 'wire'], [8, 12, 'wire'],
       [3, 7, 'wire'], [7, 11, 'wire'], [11, 15, 'wire'],
-      [4, 5, 'wire'], [5, 6, 'bulb'], [6, 7, 'wire'],
-      [8, 9, 'wire'], [9, 10, 'bulb'], [10, 11, 'wire'],
+      [4, 5, 'wire'], [5, 6, 'lamp'], [6, 7, 'wire'],
+      [8, 9, 'wire'], [9, 10, 'lamp'], [10, 11, 'wire'],
       [12, 13, 'switch'], [13, 14, 'battery'], [14, 15, 'wire'],
     ],
   },
@@ -80,108 +204,129 @@ const TEMPLATES = [
     edges: [
       [0, 1, 'battery'], [1, 2, 'ammeter'], [2, 3, 'switch'],
       [3, 7, 'wire'], [7, 11, 'wire'], [11, 15, 'wire'],
-      [15, 14, 'wire'], [14, 13, 'bulb'], [13, 12, 'wire'],
+      [15, 14, 'wire'], [14, 13, 'lamp'], [13, 12, 'wire'],
       [12, 8, 'wire'], [8, 4, 'wire'], [4, 0, 'wire'],
+    ],
+  },
+  {
+    name: '测电压',
+    edges: [
+      [0, 1, 'battery'], [1, 2, 'switch'], [2, 3, 'wire'],
+      [3, 7, 'lamp'], [7, 6, 'wire'], [6, 5, 'wire'], [5, 4, 'wire'],
+      [4, 8, 'wire'], [8, 12, 'wire'], [12, 13, 'wire'], [13, 14, 'wire'],
+      [14, 15, 'wire'], [15, 11, 'wire'], [11, 10, 'wire'], [10, 9, 'wire'],
+      [9, 8, 'wire'], [0, 4, 'wire'],
+      [3, 2, 'voltmeter'],
+      [7, 11, 'wire'],
+    ],
+  },
+  {
+    name: '混联',
+    edges: [
+      [0, 1, 'battery'], [1, 2, 'switch'], [2, 3, 'wire'],
+      [3, 7, 'lamp'],
+      [7, 6, 'wire'], [6, 5, 'lamp'], [5, 4, 'wire'],
+      [7, 11, 'wire'], [11, 10, 'wire'], [10, 9, 'lamp'], [9, 8, 'wire'], [8, 4, 'wire'],
+      [4, 0, 'wire'],
     ],
   },
 ]
 
 const PALETTE = [
+  { k: '', name: '选择' },
   { k: 'wire', name: '导线' },
   { k: 'battery', name: '电池' },
-  { k: 'bulb', name: '灯泡' },
-  { k: 'switch', name: '开关' },
-  { k: 'ammeter', name: '电流表' },
-  { k: 'erase', name: '删除' },
+  { k: 'lamp', name: '灯泡' },
+  { k: 'more', name: '元件' },
 ]
 
-const TYPE_NAME = { wire: '导线', battery: '电池', bulb: '灯泡', switch: '开关', ammeter: '电流表' }
-
-// 图标尺寸按 circuit-lab 的符号比例摆放；竖边直接用旋转版素材
-const ICON_SIZE = {
-  schematic: {
-    battery: { h: [84, 40], v: [40, 84] },
-    lamp: { h: [64, 33], v: [33, 64] },
-    switch: { h: [84, 0], v: [0, 84] },
-    ammeter: { h: [64, 33], v: [33, 64] },
-  },
-  physical: {
-    battery: { h: [74, 43], v: [43, 74] },
-    lamp: { h: [64, 48], v: [48, 64] },
-    switch: { h: [74, 0], v: [0, 74] },
-    ammeter: { h: [56, 56], v: [56, 56] },
-  },
-}
-const ICON_RATIO = {
-  schematic: {
-    switch: { closed: 16 / 156, open: 45 / 156 },
-  },
-  physical: {
-    switch: { closed: 67 / 158, open: 89 / 158 },
-    battery: { on: 92 / 158 },
-    lamp: { off: 118 / 158, on: 118 / 158 },
-  },
-}
-const PALETTE_ICON = {
-  battery: '/common/assets/circuit/schematic_battery_on_h.png',
-  bulb: '/common/assets/circuit/schematic_lamp_off_h.png',
-  switch: '/common/assets/circuit/schematic_switch_closed_h.png',
-  ammeter: '/common/assets/circuit/schematic_ammeter_ammeter_h.png',
-}
+function px(v) { return Math.round(v) }
 
 export default {
   data: {
     mode: 'schematic',
-    palette: 'wire',
+    pick: '',
+    pending: -1,
+    sel: '',
+    drawer: false,
+    slotView: false,
+    saves: [],
+    toast: '',
+    status: '',
+    stCls: '',
+    hint: '',
     edges: [],
+    nodeSet: [],
+    nodeMap: {},
+    nodes: [],
+    splitPts: [],
     slots: [],
     guides: [],
-    nodes: [],
-    lines: [],
+    wires: [],
     comps: [],
-    paletteItems: [],
-    templateName: '串联',
-    status: '',
-    hintText: '',
+    tags: [],
+    palette: [],
+    parts: [],
+    panel: { name: '', reading: '', valueText: '', canValue: false, hasState: false, stateText: '' },
     tplIdx: 0,
+    loading: false,
   },
 
   onInit() {
-    this.buildNodes()
+    this.resetNodes()
     this.buildPalette()
-    this.loadTemplate(0)
+    this.buildParts()
+    this.loadSlots()
+    this.load()
   },
 
   onShow() {
     appGlobal.bind(this.$app)
-    this.build()
   },
 
-  buildNodes() {
-    const arr = []
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        const i = r * 4 + c
-        arr.push({ i: i, x: NX[c] - 16, y: NY[r] - 16 })
+  // ---------- 存档 ----------
+  load() {
+    const self = this
+    this.loading = true
+    loadKey(STORE_KEY, function (ok, v) {
+      let done = false
+      if (ok && v) {
+        try {
+          const obj = JSON.parse(String(v))
+          if (obj && obj.edges && obj.edges.length) {
+            self.edges = obj.edges.map(e => ({
+              a: e.a, b: e.b, type: e.type, v: e.v, on: e.on !== false,
+              rev: !!e.rev, blown: !!e.blown,
+            }))
+            self.resetNodes()
+            if (obj.nodes && obj.nodes.length) {
+              for (let k = 0; k < obj.nodes.length; k++) self.addNode(obj.nodes[k])
+            }
+            if (obj.mode) self.mode = obj.mode
+            self.tplIdx = obj.tpl || 0
+            done = true
+          }
+        } catch (err) { done = false }
       }
-    }
-    this.nodes = arr
+      self.loading = false
+      if (!done) self.loadTemplate(0)
+      else self.build()
+    })
   },
 
-  buildPalette() {
-    this.paletteItems = PALETTE.map(p => ({
-      k: p.k,
-      name: p.name,
-      icon: PALETTE_ICON[p.k] || '',
-      on: p.k === this.palette ? 'pbtn-on' : '',
-    }))
+  save() {
+    if (this.loading) return
+    saveKey(STORE_KEY, JSON.stringify({ v: 3, mode: this.mode, edges: this.edges, nodes: this.nodeSet, tpl: this.tplIdx }))
   },
 
+  // ---------- 模板 ----------
   loadTemplate(idx) {
     const t = TEMPLATES[idx % TEMPLATES.length]
     this.tplIdx = idx % TEMPLATES.length
-    this.templateName = t.name
-    this.edges = t.edges.map(e => ({ a: Math.min(e[0], e[1]), b: Math.max(e[0], e[1]), type: e[2], on: true }))
+    this.edges = t.edges.map(e => makeEdge(oldId(e[0]), oldId(e[1]), e[2]))
+    this.resetNodes()
+    this.sel = ''
+    this.pending = -1
     this.build()
   },
 
@@ -190,178 +335,629 @@ export default {
     this.loadTemplate(this.tplIdx + 1)
   },
 
+  // ---------- 存档（多套电路） ----------
+  loadSlots() {
+    const self = this
+    loadKey(SLOT_KEY, function (ok, v) {
+      let list = []
+      if (ok && v) {
+        try {
+          const arr = JSON.parse(String(v))
+          if (Array.isArray(arr)) list = arr
+        } catch (err) { list = [] }
+      }
+      const out = []
+      for (let k = 0; k < list.length && k < 12; k++) {
+        const it = list[k]
+        if (!it || !it.e || !it.e.length) continue
+        out.push({ i: k, n: String(it.n || '电路'), tm: String(it.tm || ''), e: it.e, nd: it.nd || [] })
+      }
+      self.saves = out
+    })
+  },
+
+  saveSlotsRaw() {
+    const raw = []
+    for (let k = 0; k < this.saves.length; k++) {
+      const it = this.saves[k]
+      raw.push({ n: it.n, tm: it.tm, e: it.e, nd: it.nd })
+    }
+    saveKey(SLOT_KEY, JSON.stringify(raw))
+  },
+
+  openSlots() {
+    appGlobal.tap()
+    this.slotView = true
+  },
+
+  closeSlots() {
+    this.slotView = false
+  },
+
+  /** 把当前这套电路存进存档；同名（电路N）自动往后排 */
+  saveSlot() {
+    appGlobal.tap()
+    if (!this.edges.length) { this.showToast('电路是空的，先摆点东西'); return }
+    const d = new Date()
+    const stamp = ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2) + ' ' +
+      ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
+    const copyE = JSON.parse(JSON.stringify(this.edges))
+    const copyN = this.nodeSet.slice()
+    if (this.saves.length >= 12) { this.showToast('存档最多 12 套，先删一套'); return }
+    this.saves.push({ i: this.saves.length, n: '电路' + (this.saves.length + 1), tm: stamp, e: copyE, nd: copyN })
+    this.saveSlotsRaw()
+    this.build()
+    this.showToast('已存为「电路' + this.saves.length + '」')
+  },
+
+  loadSlot(i) {
+    appGlobal.tap()
+    let it = null
+    for (let k = 0; k < this.saves.length; k++) if (this.saves[k].i === i) it = this.saves[k]
+    if (!it) return
+    this.edges = it.e.map(e => ({
+      a: e.a, b: e.b, type: e.type, v: e.v, on: e.on !== false,
+      rev: !!e.rev, blown: !!e.blown, rg: e.rg,
+    }))
+    this.resetNodes()
+    for (let k = 0; k < it.nd.length; k++) this.addNode(it.nd[k])
+    this.sel = ''
+    this.pending = -1
+    this.tplIdx = -1
+    this.slotView = false
+    this.build()
+    this.save()
+    this.showToast('已载入「' + it.n + '」')
+  },
+
+  delSlot(i) {
+    appGlobal.tap()
+    const keep = []
+    for (let k = 0; k < this.saves.length; k++) if (this.saves[k].i !== i) keep.push(this.saves[k])
+    this.saves = keep
+    this.saveSlotsRaw()
+  },
+
+  clearAll() {
+    appGlobal.tap()
+    this.edges = []
+    this.resetNodes()
+    this.sel = ''
+    this.pending = -1
+    this.tplIdx = -1
+    this.build()
+  },
+
+  // ---------- 状态 ----------
   setMode(m) {
     appGlobal.tap()
     this.mode = m
     this.build()
   },
 
-  setPalette(k) {
+  setPick(k) {
     appGlobal.tap()
-    this.palette = k
-    this.buildPalette()
+    if (k === 'more') { this.drawer = true; return }
+    this.pick = k
+    this.sel = ''
+    this.pending = -1
     this.build()
   },
 
-  clearAll() {
+  pickPart(k) {
     appGlobal.tap()
-    this.edges = []
-    this.templateName = '自定义'
+    this.pick = k
+    this.drawer = false
+    this.sel = ''
+    this.pending = -1
     this.build()
   },
 
+  closeDrawer() {
+    this.drawer = false
+  },
+
+  showToast(t) {
+    const self = this
+    this.toast = t
+    if (this._tid) clearTimeout(this._tid)
+    this._tid = setTimeout(function () { self.toast = '' }, 1600)
+  },
+
+  // ---------- 编辑 ----------
   nodeAt(i) {
-    return { r: Math.floor(i / 4), c: i % 4, x: NX[i % 4], y: NY[Math.floor(i / 4)] }
+    const r = Math.floor(i / GRID)
+    const c = i % GRID
+    return { i: i, r: r, c: c, x: COL_X[c], y: ROW_Y[r] }
   },
 
-  edgeIndex(a, b) {
-    const lo = Math.min(a, b)
-    const hi = Math.max(a, b)
+  hasNode(i) {
+    return this.nodeMap[i] === true
+  },
+
+  addNode(i) {
+    if (this.hasNode(i)) return
+    this.nodeMap[i] = true
+    this.nodeSet.push(i)
+  },
+
+  /** 重置成初始 4×4 节点 */
+  resetNodes() {
+    this.nodeMap = {}
+    this.nodeSet = []
+    for (let k = 0; k < BASE_NODES.length; k++) this.addNode(BASE_NODES[k])
+  },
+
+  /** 两个已存在的节点能不能直接连（同一行/列、中间没有别的节点、距离 ≤2 格） */
+  adjacent(a, b) {
+    if (!this.hasNode(a) || !this.hasNode(b)) return false
+    const na = this.nodeAt(a)
+    const nb = this.nodeAt(b)
+    if (na.r === nb.r) {
+      const dc = Math.abs(na.c - nb.c)
+      if (dc === 1) return true
+      if (dc !== 2) return false
+      return !this.hasNode(cid(na.r, (na.c + nb.c) / 2))
+    }
+    if (na.c === nb.c) {
+      const dr = Math.abs(na.r - nb.r)
+      if (dr === 1) return true
+      if (dr !== 2) return false
+      return !this.hasNode(cid((na.r + nb.r) / 2, na.c))
+    }
+    return false
+  },
+
+  /** 一条边中点处的网格 id；两端距离不是 2 格时返回 -1 */
+  midOf(a, b) {
+    const na = this.nodeAt(a)
+    const nb = this.nodeAt(b)
+    if (na.r === nb.r && Math.abs(na.c - nb.c) === 2) return cid(na.r, (na.c + nb.c) / 2)
+    if (na.c === nb.c && Math.abs(na.r - nb.r) === 2) return cid((na.r + nb.r) / 2, na.c)
+    return -1
+  },
+
+  edgeAt(a, b) {
+    const lo = Math.min(a, b), hi = Math.max(a, b)
     for (let i = 0; i < this.edges.length; i++) {
-      if (this.edges[i].a === lo && this.edges[i].b === hi) return i
+      if (Math.min(this.edges[i].a, this.edges[i].b) === lo && Math.max(this.edges[i].a, this.edges[i].b) === hi) return i
     }
     return -1
   },
 
-  tapEdge(a, b) {
-    appGlobal.tap()
-    if (this.mode !== 'schematic') return
-    const idx = this.edgeIndex(a, b)
-    if (this.palette === 'erase') {
+
+  putEdge(a, b, type) {
+    if (!this.adjacent(a, b)) { this.showToast('只能连相邻的两个节点'); return }
+    const idx = this.edgeAt(a, b)
+    if (type === 'erase') {
       if (idx >= 0) this.edges.splice(idx, 1)
-    } else if (idx >= 0) {
-      this.edges[idx].type = this.palette
-      this.edges[idx].on = true
-    } else {
-      this.edges.push({
-        a: Math.min(a, b),
-        b: Math.max(a, b),
-        type: this.palette,
-        on: true,
-      })
+      this.sel = ''
+      this.build()
+      return
     }
-    this.templateName = '自定义'
+    if (idx >= 0) {
+      const old = this.edges[idx]
+      const e = makeEdge(old.a, old.b, type)
+      // 同类型再点一次不重复替换，保留原有参数
+      if (old.type === e.type) { this.build(); return }
+      // 点两个节点接导线时，不要悄悄把这里的元件换成导线
+      if (e.type === 'wire' && old.type !== 'wire') {
+        this.showToast('这个位置已经有元件了，先删掉再接')
+        this.build()
+        return
+      }
+      this.edges[idx] = e
+    } else {
+      this.edges.push(makeEdge(a, b, type))
+    }
+    this.tplIdx = -1
     this.build()
   },
 
-  tapComp(id) {
+  tapSlot(a, b) {
+    appGlobal.tap()
+    this.pending = -1
+    if (this.pick === '') { this.showToast('先在下面选一个元件'); return }
+    this.putEdge(a, b, this.pick)
+  },
+
+  /** 点导线中点：把这条导线拆成两段，中间长出一个新节点 */
+  tapSplit(m) {
+    appGlobal.tap()
+    let hit = -1
+    for (let k = 0; k < this.edges.length; k++) {
+      if (this.midOf(this.edges[k].a, this.edges[k].b) === m) { hit = k; break }
+    }
+    if (hit < 0) return
+    const e = this.edges[hit]
+    this.addNode(m)
+    this.edges.splice(hit, 1)
+    this.edges.push(makeEdge(e.a, m, 'wire'))
+    this.edges.push(makeEdge(m, e.b, 'wire'))
+    this.tplIdx = -1
+    this.pending = -1
+    this.build()
+    this.showToast('这里长出一个接线点，可以接新元件了')
+  },
+
+  tapNode(i) {
+    if (this.pick === '') {
+      // 选择模式下点两个相邻节点 = 直接接一根导线（实物图"接线柱"的心智模型）
+      if (this.pending < 0 || this.pending === i) {
+        this.pending = this.pending === i ? -1 : i
+        this.build()
+        return
+      }
+      const a = this.pending
+      this.pending = -1
+      this.putEdge(a, i, 'wire')
+      return
+    }
+    appGlobal.tap()
+    if (this.pending < 0) {
+      this.pending = i
+      this.build()
+      return
+    }
+    if (this.pending === i) {
+      this.pending = -1
+      this.build()
+      return
+    }
+    const a = this.pending
+    this.pending = -1
+    this.putEdge(a, i, this.pick)
+  },
+
+  tapComp(key) {
     appGlobal.tap()
     let idx = -1
     for (let i = 0; i < this.edges.length; i++) {
-      if (this.edges[i].a + '-' + this.edges[i].b === id) { idx = i; break }
+      if (this.edges[i].a + '-' + this.edges[i].b === key) { idx = i; break }
     }
     if (idx < 0) return
     const e = this.edges[idx]
-    if (this.palette === 'erase' && this.mode === 'schematic') {
+    if (this.pick === 'erase') {
       this.edges.splice(idx, 1)
-    } else if (e.type === 'switch') {
-      e.on = !e.on
-    } else if (this.mode === 'schematic') {
-      e.type = this.palette === 'erase' ? e.type : this.palette
-      e.on = true
-    } else {
+      this.sel = ''
+      this.build()
       return
     }
-    this.templateName = '自定义'
+    // 点已有元件永远只是「选中」，不再被手里的元件替换掉
+    // （替换只在空槽位发生；要换类型就删掉再放）
+    this.pick = ''
+    if (e.type === 'switch') e.on = !e.on
+    this.sel = key
     this.build()
   },
 
+  closeSel() {
+    appGlobal.tap()
+    this.sel = ''
+    this.build()
+  },
+
+  selEdge() {
+    for (let i = 0; i < this.edges.length; i++) {
+      if (this.edges[i].a + '-' + this.edges[i].b === this.sel) return this.edges[i]
+    }
+    return null
+  },
+
+  stepValue(dir) {
+    appGlobal.tap()
+    const e = this.selEdge()
+    if (!e) return
+    const p = partOf(e.type)
+    if (p.def === undefined) return
+    const cur = e.v === undefined ? p.def : Number(e.v)
+    let v = cur + dir * p.step
+    v = Math.min(p.max, Math.max(p.min, v))
+    e.v = Math.round(v * 1000) / 1000
+    this.build()
+  },
+
+  toggleState() {
+    appGlobal.tap()
+    const e = this.selEdge()
+    if (!e) return
+    if (e.type === 'switch') e.on = !e.on
+    else if (e.type === 'battery') e.rev = !e.rev
+    else if (e.type === 'fuse') { e.blown = !e.blown }
+    this.build()
+  },
+
+  cycleRange() {
+    appGlobal.tap()
+    const e = this.selEdge()
+    if (!e || !RANGES[e.type]) return
+    e.rg = e.rg === 1 ? 0 : 1
+    this.build()
+  },
+
+  deleteSel() {
+    appGlobal.tap()
+    const e = this.selEdge()
+    if (!e) return
+    const idx = this.edgeAt(e.a, e.b)
+    if (idx >= 0) this.edges.splice(idx, 1)
+    this.sel = ''
+    this.build()
+  },
+
+  // ---------- 视图 ----------
+  buildPalette() {
+    this.palette = PALETTE.map(p => ({ k: p.k, name: p.name, on: p.k === this.pick ? 'pbtn-on' : '' }))
+  },
+
+  buildParts() {
+    this.parts = PART_ORDER.map(k => {
+      const key = this.artType(k) + '_' + this.baseState(k) + '_h'
+      const w = 52, h = Math.max(12, Math.round(w * (ART_H[key] || 77) / 156))
+      return {
+        k: k, name: PARTS[k].name, ih: h,
+        icon: '/common/assets/circuit/schematic_' + key + '.png',
+        on: k === this.pick ? 'd-on' : '',
+      }
+    })
+    // 第 16 格放"删除"：4×4 刚好填满，也终于能删掉多余导线了（以前 erase 分支没有入口）
+    this.parts.push({
+      k: 'erase', name: '删除', ih: 20,
+      icon: '/common/assets/circuit/schematic_erase_on_h.png',
+      on: this.pick === 'erase' ? 'd-on' : '',
+    })
+  },
+
+  artType(t) {
+    const k = t === 'bulb' ? 'lamp' : t
+    return k
+  },
+
+  baseState(t) {
+    if (t === 'switch') return 'closed'
+    if (t === 'ammeter') return 'ammeter'
+    if (t === 'voltmeter') return 'meter'
+    if (t === 'fuse') return 'good'
+    if (t === 'motor' || t === 'bell' || t === 'buzzer') return 'off'
+    if (t === 'heater') return 'cold'
+    if (t === 'lamp') return 'off'
+    return 'on'
+  },
+
+  artState(e, rd) {
+    const t = e.type
+    if (t === 'lamp') return rd.power > 0.01 ? 'on' : 'off'
+    if (t === 'switch') return e.on ? 'closed' : 'open'
+    if (t === 'battery') return e.rev && this.mode === 'schematic' ? 'rev' : 'on'
+    if (t === 'motor' || t === 'bell' || t === 'buzzer') return rd.power > 0.01 ? 'on' : 'off'
+    if (t === 'heater') return rd.power > 0.5 ? 'hot' : 'cold'
+    if (t === 'fuse') return e.blown ? 'blown' : 'good'
+    if (t === 'ammeter') return 'ammeter'
+    if (t === 'voltmeter') return 'meter'
+    return 'on'
+  },
+
+  fmt(v, dec) {
+    if (!isFinite(v)) v = 0
+    return v.toFixed(dec)
+  },
+
+  /** 当前量程（安培/伏特），非仪表返回 0 */
+  rangeOf(e) {
+    const list = RANGES[e.type]
+    if (!list) return 0
+    return list[e.rg === 1 ? 1 : 0]
+  },
+
+  rangeText(e) {
+    const list = RANGES[e.type]
+    if (!list) return ''
+    return this.fmt(this.rangeOf(e), 2) + RANGE_UNIT[e.type]
+  },
+
+  readingText(e, rd) {
+    const t = e.type
+    const cur = rd.current || 0, vol = rd.voltage || 0
+    if (t !== 'ammeter' && t !== 'voltmeter') return ''
+    const v = Math.abs(t === 'ammeter' ? cur : vol)
+    const rg = this.rangeOf(e)
+    if (v > rg * 1.0001) return '超量程'
+    const dec = rg <= 0.6 ? 3 : rg <= 3 ? 2 : 1
+    return (t === 'ammeter' ? 'I=' : 'U=') + this.fmt(v, dec) + RANGE_UNIT[t]
+  },
+
+  valueText(e) {
+    const t = e.type
+    const p = partOf(t)
+    if (t === 'battery') return 'E=' + this.fmt(e.v, 1) + 'V' + (e.rev ? ' 反' : '')
+    if (t === 'fuse') return 'F=' + this.fmt(e.v, 1) + 'A' + (e.blown ? ' 断' : '')
+    if (t === 'rheostat') return 'RV=' + this.fmt(e.v, 0) + 'Ω'
+    if (t === 'capacitor') return 'C=' + this.fmt(e.v, 0) + 'μF'
+    if (t === 'inductor') return 'Co=' + this.fmt(e.v, 0) + 'mH'
+    return ''
+  },
+
+  panelOf(e, rd) {
+    const t = e.type
+    const p = partOf(t)
+    const cur = Math.abs(rd.current || 0)
+    const vol = Math.abs(rd.voltage || 0)
+    const pow = Math.abs(rd.power || 0)
+    let name = p.name
+    let reading = ''
+    if (t === 'battery') reading = '输出 I=' + this.fmt(cur, 2) + 'A  P=' + this.fmt(pow, 2) + 'W'
+    else if (t === 'ammeter') reading = '电流 ' + this.readingText(e, rd) + ' · 量程 ' + this.rangeText(e)
+    else if (t === 'voltmeter') reading = '电压 ' + this.readingText(e, rd) + ' · 量程 ' + this.rangeText(e)
+    else if (t === 'switch') reading = e.on ? '闭合 · 通过 ' + this.fmt(cur, 2) + 'A' : '断开 · 无电流'
+    else if (t === 'fuse') reading = '通过 I=' + this.fmt(cur, 2) + 'A' + (e.blown ? ' · 已熔断' : '')
+    else if (t === 'capacitor') reading = 'U=' + this.fmt(vol, 2) + 'V · 稳态视作断路'
+    else if (t === 'inductor') reading = 'U=' + this.fmt(vol, 2) + 'V · 稳态视作导线'
+    else reading = 'U=' + this.fmt(vol, 2) + 'V  I=' + this.fmt(cur, 2) + 'A  P=' + this.fmt(pow, 2) + 'W'
+    let stateText = ''
+    let hasState = false
+    if (t === 'switch') { hasState = true; stateText = e.on ? '断开它' : '闭合它' }
+    else if (t === 'battery') { hasState = true; stateText = e.rev ? '改成正接' : '改成反接' }
+    else if (t === 'fuse') { hasState = true; stateText = e.blown ? '换根新的' : '手动熔断' }
+    const canValue = p.def !== undefined
+    const val = e.v === undefined ? p.def : Number(e.v)
+    const hasRange = !!RANGES[t]
+    return {
+      name: name,
+      reading: reading,
+      canValue: canValue,
+      valueText: canValue ? (this.fmt(val, p.dec) + ' ' + p.unit) : '',
+      hasState: hasState,
+      stateText: stateText,
+      hasRange: hasRange,
+      rangeText: hasRange ? ('量程 ' + this.rangeText(e)) : '',
+    }
+  },
+
   build() {
-    this.buildNodes()
     this.buildPalette()
+    this.buildParts()
+    this.sel = this.selEdge() ? this.sel : ''
+
+    const nodes = []
+    for (let k = 0; k < this.nodeSet.length; k++) {
+      const i = this.nodeSet[k]
+      const n = this.nodeAt(i)
+      nodes.push({ i: i, x: n.x - 23, y: n.y - 23,
+        cls: this.pending === i ? 'nd-on' : (this.mode === 'physical' ? 'nd-real' : '') })
+    }
+    this.nodes = nodes
+
     const slots = []
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        const i = r * 4 + c
-        if (c < 3) slots.push({ a: i, b: i + 1, x: NX[c] + 30, y: NY[r] - 12, w: 48, h: 24 })
-        if (r < 3) slots.push({ a: i, b: i + 4, x: NX[c] - 12, y: NY[r] + 20, w: 24, h: 48 })
-      }
-    }
     const guides = []
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        if (c < 3) guides.push({ x: NX[c], y: NY[r] - 1, w: 108, h: 2 })
-        if (r < 3) guides.push({ x: NX[c] - 1, y: NY[r], w: 2, h: 88 })
+    for (let k = 0; k < this.nodeSet.length; k++) {
+      const a = this.nodeAt(this.nodeSet[k])
+      // 只看右、下两个方向，避免重复；距离 1 格和 2 格都要看（分叉后网格会变密）
+      const cand = [cid(a.r, a.c + 1), cid(a.r, a.c + 2), cid(a.r + 1, a.c), cid(a.r + 2, a.c)]
+      for (let d = 0; d < cand.length; d++) {
+        const j = cand[d]
+        if (!this.hasNode(j) || !this.adjacent(a.i, j)) continue
+        const b = this.nodeAt(j)
+        if (a.r === b.r) {
+          const x0 = Math.min(a.x, b.x)
+          const w = Math.abs(a.x - b.x)
+          slots.push({ a: a.i, b: j, x: x0 + 6, y: a.y - 17, w: w - 12, h: 34 })
+          guides.push({ x: x0 + 6, y: a.y - 1, w: w - 12, h: 2 })
+        } else {
+          const y0 = Math.min(a.y, b.y)
+          const h = Math.abs(a.y - b.y)
+          slots.push({ a: a.i, b: j, x: a.x - 17, y: y0 + 6, w: 34, h: h - 12 })
+          guides.push({ x: a.x - 1, y: y0 + 6, w: 2, h: h - 12 })
+        }
       }
     }
-    this.guides = guides
     this.slots = slots
-    const analysis = analyzeCircuit(this.edges)
-    const lines = []
+    this.guides = guides
+
+    // 导线中点：只在「点+导线」时才亮出来，否则每条线上都挂个空心圈太脏
+    const splitPts = []
+    for (let k = 0; k < this.edges.length && this.pick === 'wire'; k++) {
+      const e = this.edges[k]
+      if (e.type !== 'wire') continue
+      const m = this.midOf(e.a, e.b)
+      if (m < 0 || this.hasNode(m)) continue
+      const n = this.nodeAt(m)
+      splitPts.push({ i: m, x: n.x - 18, y: n.y - 18 })
+    }
+    this.splitPts = splitPts
+
+    let an = analyzeCircuit(this.edges)
+    if (an.blown && an.blown.length) {
+      for (let k = 0; k < an.blown.length; k++) this.edges[an.blown[k]].blown = true
+      an = analyzeCircuit(this.edges)
+      this.showToast('电流过大，保险丝熔断')
+    }
+
+    const wires = []
     const comps = []
-    const count = { battery: 0, bulb: 0, switch: 0, ammeter: 0 }
+    const tags = []
+    const modeKey = this.mode === 'physical' ? 'physical' : 'schematic'
     for (let i = 0; i < this.edges.length; i++) {
       const e = this.edges[i]
       const a = this.nodeAt(e.a)
       const b = this.nodeAt(e.b)
       if (!a || !b) continue
       const horiz = a.r === b.r
-      const thick = this.mode === 'real' ? 5 : 2
+      const thick = this.mode === 'physical' ? 5 : 2
       if (horiz) {
-        lines.push({
-          x: Math.min(a.x, b.x), y: a.y - Math.floor(thick / 2),
-          w: Math.abs(a.x - b.x), h: thick,
-          cls: this.mode === 'real' ? 'line-real' : '',
+        wires.push({
+          x: px(Math.min(a.x, b.x) - (e.type === 'wire' ? 0 : 0)), y: px(a.y - Math.floor(thick / 2)),
+          w: px(Math.abs(a.x - b.x)), h: thick, cls: this.mode === 'physical' ? 'wire-real' : '',
         })
       } else {
-        lines.push({
-          x: a.x - Math.floor(thick / 2), y: Math.min(a.y, b.y),
-          w: thick, h: Math.abs(a.y - b.y),
-          cls: this.mode === 'real' ? 'line-real' : '',
+        wires.push({
+          x: px(a.x - Math.floor(thick / 2)), y: px(Math.min(a.y, b.y)),
+          w: thick, h: px(Math.abs(a.y - b.y)), cls: this.mode === 'physical' ? 'wire-real' : '',
         })
       }
       if (e.type === 'wire') continue
-      let label = ''
-      if (e.type === 'battery') { count.battery++; label = 'E' + count.battery }
-      else if (e.type === 'bulb') { count.bulb++; label = 'L' + count.bulb }
-      else if (e.type === 'switch') { count.switch++; label = 'S' + count.switch }
-      else { count.ammeter++; label = 'A' + count.ammeter }
-      const rd = analysis.readings[e.a + '-' + e.b] || { current: 0 }
-      const cur = Math.abs(rd.current || 0)
-      const lit = e.type === 'bulb' && cur > 1e-6
+      const rd = readingOf(an, e)
+      const state = this.artState(e, rd)
+      const artType = this.artType(e.type)
+      const key = modeKey + '_' + artType + '_' + state
+      const art = ART_H[key] || 77
       const dir = horiz ? 'h' : 'v'
-      const state = e.type === 'bulb' ? (lit ? 'on' : 'off')
-        : e.type === 'switch' ? (e.on ? 'closed' : 'open')
-        : e.type === 'battery' ? 'on' : 'ammeter'
-      const modeKey = this.mode === 'real' ? 'physical' : 'schematic'
-      const iconType = e.type === 'bulb' ? 'lamp' : e.type
-      const size = ICON_SIZE[modeKey][iconType] || ICON_SIZE[modeKey].lamp
-      let iw = size[dir][0]
-      let ih = size[dir][1]
-      if (e.type === 'switch') {
-        const ratio = ICON_RATIO[modeKey].switch[state]
-        if (dir === 'h') ih = Math.round(iw * ratio)
-        else iw = Math.round(ih * ratio)
-      }
-      const cw = dir === 'h' ? Math.max(64, iw) : Math.max(34, iw + 4)
-      const ch = dir === 'h' ? Math.max(34, ih + 4) : Math.max(64, ih)
+      const base = horiz ? (modeKey === 'physical' ? 68 : 80) : (modeKey === 'physical' ? 52 : 56)
+      let iw, ih
+      if (horiz) { iw = base; ih = px(base * art / 156) } else { ih = base; iw = px(base * art / 156) }
+      if (ih < 6) ih = 6
+      if (iw < 6) iw = 6
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2
       comps.push({
-        id: e.a + '-' + e.b,
-        x: (a.x + b.x) / 2 - cw / 2,
-        y: (a.y + b.y) / 2 - ch / 2,
-        cw: cw,
-        ch: ch,
-        label: label,
-        img: '/common/assets/circuit/' + modeKey + '_' + iconType + '_' + state + '_' + dir + '.png',
-        iw: iw,
-        ih: ih,
-        ix: Math.round((cw - iw) / 2),
-        iy: Math.round((ch - ih) / 2),
-        curText: e.type === 'ammeter' ? (cur.toFixed(2) + 'A') : '',
+        key: e.a + '-' + e.b,
+        x: px(cx - iw / 2), y: px(cy - ih / 2), w: iw, h: ih,
+        ix: 0, iy: 0, iw: iw, ih: ih,
+        img: '/common/assets/circuit/' + key + '_' + dir + '.png',
+        sel: this.sel === (e.a + '-' + e.b) ? 'comp-sel' : '',
       })
+      // 标签只给"会变的东西"：电流表/电压表的读数，以及当前选中的那个元件的参数。
+      // 以前每个元件都挂一行 E=6.0V，元件一密就互相压住（真机上尤其难看）。
+      const typ = e.type === 'bulb' ? 'lamp' : e.type
+      const isMeter = typ === 'ammeter' || typ === 'voltmeter'
+      const txt = isMeter ? this.readingText(e, rd) : (this.sel === (e.a + '-' + e.b) ? this.valueText(e) : '')
+      if (txt) {
+        const th = 15
+        let ty = cy + ih / 2 + 2
+        if (ty + th > 505) ty = cy - ih / 2 - th - 2
+        tags.push({
+          x: px(cx - 60), y: px(ty), w: 120, h: th,
+          txt: txt,
+        })
+      }
     }
-    this.lines = lines
+    this.wires = wires
     this.comps = comps
-    const n = comps.length
-    const flow = analysis.current > 1e-9 ? ('I=' + analysis.current.toFixed(2) + 'A') : '无电流'
-    const ampText = comps.filter(c => c.curText).map(c => c.label + '=' + c.curText).join(' ')
-    this.status = analysis.status === 'short'
-      ? '短路 · 请断开导线'
-      : (analysis.powered ? ((analysis.type || this.templateName) + ' · 通路 · ' + flow + (ampText ? ' · ' + ampText : ''))
-        : ((analysis.type || this.templateName) + ' · 无电流' + (ampText ? ' · ' + ampText : '')))
-    this.hintText = this.mode === 'real'
-      ? '实物连接图 · 粗线是导线 · 点开关可切换通断'
-      : '当前：' + (TYPE_NAME[this.palette] || '导线') + ' · 点两节点之间的线段放置'
+    this.tags = tags
+
+    // 状态栏
+    const main = an.type || '—'
+    let st = main
+    if (an.status === 'short') st = '短路 · 电源被导线直接连通'
+    else if (!an.powered) st = main + ' · 无电流'
+    else st = main + ' · 通路 · I=' + this.fmt(an.current, 2) + 'A'
+    this.status = st
+    this.stCls = an.status === 'short' ? 'st-bad' : (an.powered ? 'st-ok' : 'st-off')
+
+    const e0 = this.selEdge()
+    if (e0) this.panel = this.panelOf(e0, readingOf(an, e0))
+
+    // 提示
+    if (this.pick === 'erase') {
+      this.hint = '点元件或导线把它删掉'
+    } else if (this.pick === '') {
+      if (this.pending >= 0) this.hint = '已选起点 · 再点相邻的另一个节点接线'
+      else if (this.mode === 'physical') this.hint = '点接线柱两端可接线 · 点元件看参数'
+      else this.hint = '点元件看参数 · 点节点可两点接线'
+    } else if (this.pick === 'wire') {
+      this.hint = '点两个节点之间的虚线放导线'
+    } else {
+      this.hint = '放好后点「选择」再点元件可调参数'
+    }
+    this.save()
   },
 
   back() {
@@ -376,49 +972,90 @@ export default {
 
   .circuit { position: relative; width: 100%; height: 100%; padding: 0; overflow: hidden; background-color: #000000; }
   .stage { position: relative; width: 432px; min-width: 432px; height: 514px; min-height: 514px; flex-shrink: 0; flex-direction: column; }
-  .hd { position: absolute; left: 0; top: 0; width: 432px; height: 40px; }
-  .back { position: absolute; left: 10px; top: 2px; width: 64px; height: 36px; line-height: 36px; font-size: 26px; color: #7aa7ff; text-align: center; }
-  .title { position: absolute; left: 100px; top: 4px; width: 232px; height: 34px; line-height: 34px; font-size: 31px; font-weight: bold; color: #ffffff; text-align: center; }
-  .tpl { position: absolute; right: 8px; top: 7px; width: 64px; height: 28px; line-height: 28px; font-size: 14px; color: #7aa7ff; text-align: center; }
 
-  .tabs { position: absolute; left: 24px; top: 42px; width: 384px; height: 34px; flex-direction: row; }
-  .tab { width: 184px; height: 34px; margin-left: 4px; margin-right: 4px; border-radius: 17px; align-items: center; justify-content: center; }
-  .tab-on { background-color: #2f6fed; }
-  .tab-off { background-color: #1c1c1e; }
-  .tab-t { font-size: 16px; color: #ffffff; text-align: center; }
+  .hd { position: absolute; left: 0; top: 0; width: 432px; height: 48px; }
+  .back { position: absolute; left: 4px; top: 4px; width: 64px; height: 40px; line-height: 40px; font-size: 26px; color: #0972f0; text-align: center; }
+  .title { position: absolute; left: 72px; top: 4px; width: 156px; height: 40px; line-height: 40px; font-size: 16px; color: #f2f2f7; }
+  .hbtn { position: absolute; left: 234px; top: 6px; width: 88px; height: 38px; line-height: 38px; font-size: 14px; color: #9fd0ff; text-align: center; background-color: #1c2333; border-radius: 16px; }
+  .hbtn2 { left: 330px; color: #ffb3b3; background-color: #2a1e20; }
 
-  .status { position: absolute; left: 14px; top: 79px; width: 316px; height: 16px; line-height: 16px; font-size: 11px; color: #8e8e93; }
-  .clr { position: absolute; left: 344px; top: 76px; width: 72px; height: 24px; border-radius: 12px; background-color: #1c1c1e; align-items: center; justify-content: center; }
-  .clr-t { font-size: 12px; color: #ff8a65; text-align: center; }
+  .tabs { position: absolute; left: 16px; top: 50px; width: 400px; height: 44px; flex-direction: row; }
+  .tab { width: 196px; min-width: 196px; height: 44px; border-radius: 22px; flex-direction: row; align-items: center; justify-content: center; }
+  .tab-on { background-color: #2b3a5c; }
+  .tab-off { background-color: #15181f; }
+  .tab-t { font-size: 15px; color: #dce6ff; }
 
-  .line { position: absolute; background-color: #b6a4d5; }
-  .line-empty { background-color: #1c1c1c; }
-  .slot { position: absolute; background-color: rgba(0, 0, 0, 0.01); }
-  .line-real { background-color: #90a4ae; }
-  .comp { position: absolute; align-items: center; justify-content: center; flex-shrink: 0; }
-  .cimg { position: absolute; }
-  .clabel { position: absolute; top: -13px; left: 0; width: 100%; height: 12px; line-height: 12px; font-size: 10px; color: #d8d8d8; text-align: center; }
-  .creading { position: absolute; left: 0; bottom: -11px; width: 100%; height: 10px; line-height: 10px; font-size: 9px; color: #54cc58; text-align: center; }
+  .status { position: absolute; left: 14px; top: 100px; width: 404px; height: 18px; flex-direction: row; align-items: center; }
+  .st-t { font-size: 12px; color: #9fb3d1; }
+  .st-ok .st-t { color: #9ee6a8; }
+  .st-bad .st-t { color: #ff9a9a; }
+  .st-off .st-t { color: #9fb3d1; }
 
-  .real .clabel { color: #ffffff; }
-  .real.comp-battery { background-color: #263d4d; border-color: #82b1ff; }
-  .real.comp-battery .csym { color: #ffffff; font-size: 11px; }
-  .real.comp-bulb { background-color: #ffd54f; border-color: #ffe082; }
-  .real.comp-bulb .csym { color: #3a2a00; }
-  .real.comp-switch { background-color: #4d3b26; border-color: #ffb74d; }
-  .real.comp-switch .csym { color: #ffffff; }
-  .real.comp-ammeter { background-color: #e0e0e0; border-color: #ffffff; }
-  .real.comp-ammeter .csym { color: #1a1a1a; font-weight: bold; }
+  .guide { position: absolute; background-color: #1b1f28; }
+  .wire { position: absolute; background-color: #8c70b2; border-radius: 8px; }
+  .wire-real { background-color: #cfc3e2; }
 
-  .node { position: absolute; width: 32px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
-  .ndot { width: 8px; height: 8px; border-radius: 4px; background-color: #8c70b2; }
-  .node-on { background-color: #263d4d; }
-  .node-on .ndot { width: 12px; height: 12px; border-radius: 6px; background-color: #2f6fed; }
+  .slot { position: absolute; }
 
-  .palette { position: absolute; left: 18px; top: 414px; width: 396px; height: 36px; flex-direction: row; }
-  .pbtn { width: 60px; min-width: 60px; height: 36px; min-height: 36px; flex-shrink: 0; margin-left: 3px; margin-right: 3px; border-radius: 10px; background-color: #1c1c1e; flex-direction: row; align-items: center; justify-content: center; }
-  .pbtn-on { background-color: #2f6fed; }
-  .pimg { width: 22px; height: 22px; margin-right: 2px; }
-  .pbtn-t { font-size: 10px; color: #ffffff; text-align: center; }
-  .hint { position: absolute; left: 14px; top: 462px; width: 404px; height: 18px; line-height: 18px; font-size: 10px; color: #6b7078; text-align: center; }
+  .comp { position: absolute; }
+  .comp-sel { background-color: #2a3448; border-radius: 8px; }
+
+  .ctag { position: absolute; font-size: 10px; color: #cdbcf0; text-align: center; background-color: #0e1017; border-radius: 8px; line-height: 15px; }
+
+  .node { position: absolute; width: 38px; height: 38px; align-items: center; justify-content: center; }
+  .sp { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .spdot { width: 9px; height: 9px; border-radius: 8px; border-width: 2px; border-style: solid; border-color: #8c70b2; background-color: #14111a; }
+  .ndot { width: 9px; height: 9px; border-radius: 8px; background-color: #6f5a95; }
+  .nd-real .ndot { width: 14px; height: 14px; border-radius: 8px; background-color: #aab4c2; }
+  .nd-on .ndot { width: 15px; height: 15px; border-radius: 8px; background-color: #8fd0a0; }
+  .nd-on .ndot { width: 15px; height: 15px; border-radius: 8px; background-color: #b79cf0; }
+
+  .pal { position: absolute; left: 10px; top: 384px; width: 412px; height: 56px; flex-direction: row; }
+  .pbtn { width: 80px; min-width: 80px; height: 56px; margin-right: 2px; border-radius: 12px; background-color: #14171e; align-items: center; justify-content: center; }
+  .pbtn-on { background-color: #3b2f57; }
+  .pbtn-t { font-size: 14px; color: #e4dbff; }
+  .hint { position: absolute; left: 16px; top: 446px; width: 400px; height: 32px; font-size: 12px; color: #6f7b91; }
+
+  .panel { position: absolute; left: 10px; top: 360px; width: 412px; height: 154px; border-radius: 16px; background-color: #161a23; }
+  .p-row1 { position: absolute; left: 16px; top: 10px; width: 380px; height: 34px; flex-direction: row; align-items: center; justify-content: space-between; }
+  .p-name { width: 250px; height: 34px; line-height: 34px; font-size: 17px; color: #f0e9ff; }
+  .p-del { width: 92px; height: 34px; line-height: 34px; font-size: 14px; color: #ff9a9a; text-align: center; background-color: #2a1d22; border-radius: 16px; }
+  .p-read { position: absolute; left: 16px; top: 46px; width: 380px; height: 18px; line-height: 18px; font-size: 13px; color: #9fb3d1; }
+
+  .p-step { position: absolute; left: 16px; top: 62px; width: 280px; height: 44px; flex-direction: row; align-items: center; }
+  .st-btn { width: 64px; min-width: 64px; height: 44px; border-radius: 12px; background-color: #242b3a; align-items: center; justify-content: center; }
+  .st-bt { font-size: 26px; color: #cfe0ff; }
+  .st-val { width: 148px; height: 44px; line-height: 44px; text-align: center; font-size: 17px; color: #ffffff; }
+
+  .p-acts { position: absolute; left: 16px; top: 108px; width: 380px; height: 44px; flex-direction: row; align-items: center; }
+  .a-btn { width: 186px; min-width: 186px; height: 44px; border-radius: 22px; background-color: #2b3a5c; margin-right: 8px; align-items: center; justify-content: center; }
+  .a-bt { font-size: 14px; color: #dbe8ff; }
+  .a-done { width: 110px; min-width: 110px; background-color: #1d2a1f; }
+  .a-done .a-bt { color: #a8e6b4; }
+
+  .mask { position: absolute; left: 0; top: 0; width: 432px; height: 514px; background-color: rgba(0, 0, 0, 0.55); }
+  .drawer { position: absolute; left: 12px; top: 88px; width: 408px; height: 396px; border-radius: 16px; background-color: #12151c; }
+  .d-title { position: absolute; left: 16px; top: 10px; width: 200px; height: 22px; line-height: 22px; font-size: 13px; color: #e8e0ff; }
+  .d-grid { position: absolute; left: 12px; top: 40px; width: 384px; height: 344px; flex-direction: row; flex-wrap: wrap; }
+  .d-tile { width: 90px; min-width: 90px; height: 82px; margin-right: 6px; margin-bottom: 4px; border-radius: 12px; background-color: #171b24; align-items: center; justify-content: center; }
+  .d-on { background-color: #382d52; }
+  .d-img { width: 52px; min-width: 52px; }
+  .d-name { margin-top: 4px; font-size: 12px; color: #ddd2f5; }
+
+  .sheet { position: absolute; left: 12px; top: 92px; width: 408px; height: 400px; border-radius: 16px; background-color: #12151c; }
+  .s-head { position: absolute; left: 14px; top: 8px; width: 380px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }
+  .s-title { font-size: 14px; color: #e8e0ff; }
+  .s-save { width: 104px; height: 36px; line-height: 36px; border-radius: 16px; background-color: #382d52; font-size: 14px; color: #dcd0f7; text-align: center; }
+  .s-list { position: absolute; left: 12px; top: 40px; width: 384px; height: 300px; }
+  .s-row { width: 384px; height: 48px; min-height: 48px; margin-bottom: 6px; border-radius: 12px; background-color: #171b24; flex-direction: row; align-items: center; }
+  .s-main { width: 314px; min-width: 314px; height: 48px; justify-content: center; padding-left: 12px; }
+  .s-name { font-size: 13px; color: #e4dcf6; }
+  .s-time { margin-top: 2px; font-size: 10px; color: #8d84a6; }
+  .s-del { width: 68px; min-width: 68px; height: 40px; line-height: 40px; border-radius: 12px; background-color: #2a1d22; font-size: 14px; color: #e08a96; text-align: center; }
+  .s-empty { width: 384px; height: 60px; margin-top: 10px; line-height: 22px; font-size: 11px; color: #8d84a6; text-align: center; }
+  .s-foot { position: absolute; left: 12px; top: 350px; width: 384px; height: 38px; flex-direction: row; justify-content: space-between; }
+  .s-btn { width: 160px; height: 44px; line-height: 44px; border-radius: 12px; background-color: #241f31; font-size: 14px; color: #e2d8f8; text-align: center; }
+  .s-ok { width: 130px; background-color: #2f6b3f; color: #d8f5df; }
+
+  .toast { position: absolute; left: 76px; top: 210px; width: 280px; height: 34px; line-height: 34px; border-radius: 16px; background-color: rgba(38, 30, 56, 0.94); font-size: 12px; color: #f0e9ff; text-align: center; }
 </style>

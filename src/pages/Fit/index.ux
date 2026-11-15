@@ -1,0 +1,359 @@
+<template>
+  <div class="page">
+    <scroll class="scroll" scroll-y>
+    <div class="hd">
+      <text class="nav" @click="back">‹ 返回</text>
+      <text class="title">根据点求函数</text>
+    </div>
+
+    <div class="inp" @click="focus">
+      <text class="inp-t {{focused ? 'inp-t-on' : ''}}">{{shown}}</text>
+      <text class="inp-h">写成 (1,3)(2,5)(3,7)</text>
+    </div>
+
+    <div class="models">
+      <div class="mchip {{$item.on}}" for="{{models}}" tid="k" @click="setModel($item.k)">
+        <text class="mchip-t">{{$item.name}}</text>
+      </div>
+    </div>
+
+    <div class="out {{res.ok ? (res.r2 > 0.99 ? 'out-good' : 'out-warn') : 'out-bad'}}">
+      <text class="out-eq">{{res.ok ? res.text : res.err}}</text>
+      <text class="out-sub" if="{{res.ok}}">{{res.n}} 个点 · R² = {{res.r2Text}}</text>
+      <text class="out-sub" if="{{!res.ok}}">点下面的键盘输入，或用示例</text>
+      <text class="out-note" if="{{res.ok && res.note}}">{{res.note}}</text>
+    </div>
+
+    <div class="acts">
+      <div class="abtn" @click="loadSample"><text class="abt">示例</text></div>
+      <div class="abtn abtn-go" @click="toPlot"><text class="abt">画出来</text></div>
+    </div>
+
+    <div class="pad">
+      <div class="krow" for="{{rows}}" tid="r">
+        <div class="key {{$item.cls}}" style="width: {{$item.w}}px" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
+          <text class="key-t" style="color: {{$item.color}}">{{$item.txt}}</text>
+        </div>
+      </div>
+    </div>
+    <div class="tail"></div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+import router from '@blueos.app.appmanager.router'
+import appGlobal from '../../common/core/app.js'
+import { saveKey } from '../../common/core/util.js'
+import { fitPoints } from '../../common/core/fit.js'
+import * as K from '../../common/core/keypad.js'
+
+const MODELS = [
+  { k: 'line', name: '一次' },
+  { k: 'quad', name: '二次' },
+  { k: 'exp', name: '指数' },
+  { k: 'power', name: '幂' }
+]
+
+const W = 72
+const W2 = 150
+const KEY_ROWS = [
+  [['7'], ['8'], ['9'], ['◀'], ['▶']],
+  [['4'], ['5'], ['6'], ['←'], ['C']],
+  [['1'], ['2'], ['3'], [','], [';']],
+  [['0'], ['.'], ['('], [')'], ['−']]
+]
+
+export default {
+  data: {
+    text: '(1,3)(2,5)(3,7)',
+    shown: '(1,3)(2,5)(3,7)|',
+    focused: true,
+    model: 'line',
+    models: [],
+    rows: [],
+    res: { ok: false, err: '' }
+  },
+
+  onInit() {
+    appGlobal.bind(this.$app)
+    this.buildModels()
+    this.buildKeys()
+    this.refresh()
+  },
+
+  onShow() {
+    appGlobal.bind(this.$app)
+  },
+
+  buildModels() {
+    this.models = MODELS.map(m => ({ k: m.k, name: m.name, on: m.k === this.model ? 'mchip-on' : '' }))
+  },
+
+  buildKeys() {
+    this.rows = KEY_ROWS.map((r, ri) => ({
+      r: 'r' + ri,
+      keys: r.map(cell => {
+        const t = cell[0]
+        const w = cell[1] || W
+        const blank = cell[2] === true
+        return {
+          txt: blank ? '' : t,
+          w: w,
+          cls: blank ? 'key-blank'
+            : (t === '←' || t === 'C') ? 'key-del'
+              : (t === '◀' || t === '▶') ? 'key-mv'
+                : (t === ',' || t === ';' || t === '(' || t === ')') ? 'key-sep' : '',
+          color: (t === '←' || t === 'C') ? K.COLOR.del
+            : (t === '◀' || t === '▶') ? K.COLOR.mv : K.COLOR.num
+        }
+      })
+    }))
+  },
+
+  setModel(k) {
+    appGlobal.tap()
+    this.model = k
+    this.buildModels()
+    this.refresh()
+  },
+
+  tap(t) {
+    appGlobal.tap()
+    const n = this.text.length
+    if (this.pos > n || this.pos < 0) this.pos = n
+    if (t === '◀') { if (this.pos > 0) this.pos--; this.refresh(); return }
+    if (t === '▶') { if (this.pos < n) this.pos++; this.refresh(); return }
+    if (t === '←') {
+      if (this.pos > 0) {
+        this.text = this.text.slice(0, this.pos - 1) + this.text.slice(this.pos)
+        this.pos--
+      }
+    } else if (t === 'C') {
+      this.text = ''
+      this.pos = 0
+    } else {
+      if (n >= 60) return
+      const add = t === '−' ? '-' : t
+      this.text = this.text.slice(0, this.pos) + add + this.text.slice(this.pos)
+      this.pos += add.length
+    }
+    this.refresh()
+  },
+
+  refresh() {
+    const t = this.text || ''
+    const c = Math.max(0, Math.min(this.pos == null ? t.length : this.pos, t.length))
+    this.shown = t.slice(0, c) + '|' + t.slice(c)
+    const r = fitPoints(this.text, this.model)
+    if (!r.ok) {
+      this.res = { ok: false, err: r.err }
+      return
+    }
+    this.res = {
+      ok: true,
+      text: r.text,
+      n: r.n,
+      expr: r.expr,
+      r2: r.r2,
+      r2Text: String(Math.round(r.r2 * 10000) / 10000)
+    }
+  },
+
+  loadSample() {
+    appGlobal.tap()
+    // 示例统一成带括号的点列写法，和输入框提示、键盘上的 ( ) 一致
+    if (this.model === 'exp') this.text = '(0,2)(1,4)(2,8)'
+    else if (this.model === 'power') this.text = '(1,2)(2,8)(3,18)'
+    else if (this.model === 'quad') this.text = '(0,1)(1,4)(2,9)'
+    else this.text = '(1,3)(2,5)(3,7)'
+    this.pos = this.text.length
+    this.refresh()
+  },
+
+  toPlot() {
+    appGlobal.tap()
+    if (!this.res || !this.res.ok) {
+      this.res = { ok: false, err: '先输入能拟合成功的点' }
+      return
+    }
+    saveKey('ma_fit_expr', this.res.expr, null)
+    router.push({ uri: 'pages/Plot' })
+  },
+
+  focus() {
+    appGlobal.tap()
+    this.focused = true
+  },
+
+  back() {
+    appGlobal.tap()
+    router.back()
+  }
+}
+</script>
+
+<style>
+  @import '../../common/style/base.css';
+
+  .page {
+    width: 432px;
+    min-width: 432px;
+    height: 514px;
+    min-height: 514px;
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    background-color: #000000;
+    flex-direction: column;
+  }
+  .scroll {
+    width: 432px;
+    min-width: 432px;
+    height: 514px;
+    min-height: 514px;
+    flex-direction: column;
+  }
+  .tail { width: 400px; height: 30px; min-height: 30px; }
+  .__dead {
+    overflow: hidden;
+  }
+
+  .hd {
+    width: 432px;
+    min-width: 432px;
+    height: 56px;
+    min-height: 56px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .nav { position: absolute; left: 12px; top: 0; font-size: 17px; color: #0972f0; height: 56px; line-height: 56px; }
+  .title { position: absolute; left: 0; right: 0; top: 0; font-size: 22px; color: #ffffff; font-weight: 600; line-height: 56px; text-align: center; }
+
+  .inp {
+    width: 400px;
+    min-width: 400px;
+    min-height: 68px;
+    margin-left: 16px;
+    margin-top: 2px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    background-color: #1a1b1b;
+    border-radius: 16px;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .inp-t { font-size: 23px; color: #ffffff; line-height: 30px; margin-left: 16px; margin-right: 16px; }
+  .inp-t-on { color: #ffffff; }
+  .inp-h { font-size: 16px; color: #808080; line-height: 20px; margin-top: 2px; margin-left: 16px; margin-right: 16px; }
+
+  .models {
+    width: 400px;
+    min-width: 400px;
+    height: 46px;
+    min-height: 46px;
+    margin-left: 16px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .mchip {
+    width: 94px;
+    min-width: 94px;
+    height: 36px;
+    min-height: 36px;
+    margin-right: 8px;
+    border-radius: 22px;
+    background-color: #2c2c2c;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mchip-on { background-color: #0972f0; }
+  .mchip-t { font-size: 20px; color: #ffffff; text-align: center; }
+
+  .out {
+    width: 400px;
+    min-width: 400px;
+    min-height: 72px;
+    margin-left: 16px;
+    margin-top: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-radius: 16px;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .out-good { background-color: #10241a; }
+  .out-warn { background-color: #241f10; }
+  .out-bad { background-color: #241315; }
+  .out-eq { font-size: 24px; color: #ffffff; line-height: 30px; margin-left: 16px; margin-right: 16px; }
+  .out-sub { font-size: 17px; color: #9a9a9a; line-height: 22px; margin-top: 2px; margin-left: 16px; margin-right: 16px; }
+  .out-note { font-size: 16px; color: #f7b336; line-height: 20px; margin-top: 4px; margin-left: 16px; margin-right: 16px; }
+
+  .acts {
+    width: 400px;
+    min-width: 400px;
+    height: 50px;
+    min-height: 50px;
+    margin-left: 16px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .abtn {
+    width: 120px;
+    min-width: 120px;
+    height: 42px;
+    min-height: 42px;
+    border-radius: 22px;
+    background-color: #1c1f26;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+  }
+
+  .abtn-go { width: 150px; min-width: 150px; background-color: #1c6b4e; }
+  .abt { font-size: 21px; color: #ffffff; text-align: center; }
+
+  .pad {
+    width: 432px;
+    min-width: 432px;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 6px;
+  }
+
+  .krow {
+    width: 432px;
+    min-width: 432px;
+    height: 52px;
+    min-height: 52px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .key {
+    height: 48px;
+    min-height: 48px;
+    margin-left: 3px;
+    margin-right: 3px;
+    border-radius: 12px;
+    background-color: #2c2c2c;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .key-del { background-color: #3c3c3c; }
+  .key-sep { background-color: #262626; }
+  .key-mv { background-color: #1a1b1b; }
+  .key-blank { background-color: #000000; }
+  .key-t { font-size: 23px; color: #ffffff; text-align: center; }
+</style>

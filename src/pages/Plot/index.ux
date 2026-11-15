@@ -21,7 +21,7 @@
 
       <!-- 表达式：编辑时带光标，边改边算 -->
       <div class="expbar" @click="toggleEdit">
-        <text class="t-dis" style="color: #e8e8e8; font-size: 31px; text-align: left">{{editing ? shown : 'y = ' + pretty}}</text>
+        <text class="t-dis" style="color: #ffffff; font-size: 31px; text-align: left">{{editing ? shown : 'y = ' + pretty}}</text>
       </div>
 
       <!-- 按键说明单独放一行：塞进表达式框会把「y = x²」挤成两行 -->
@@ -42,17 +42,30 @@
       <text class="t-sub" style="font-size: 23px; width: 100%; text-align: center; margin-bottom: 7px">{{derLine}}</text>
 
       <!-- 图（编辑时也显示，按一下键就重画，即"实时计算"） -->
+      <div class="yrow">
+        <div class="ychip {{slot === 0 ? 'ychip-on' : ''}}" @click="switchSlot(0)"><text class="t-ychip">y1</text></div>
+        <div class="ychip {{slot === 1 ? 'ychip-on' : ''}}" @click="switchSlot(1)"><text class="t-ychip">y2</text></div>
+        <div class="ychip {{slot === 2 ? 'ychip-on' : ''}}" @click="switchSlot(2)"><text class="t-ychip">y3</text></div>
+        <div class="ychip {{slot === 3 ? 'ychip-on' : ''}}" @click="switchSlot(3)"><text class="t-ychip">y4</text></div>
+        <div class="ychip {{slot === 4 ? 'ychip-on' : ''}}" @click="switchSlot(4)"><text class="t-ychip">y5</text></div>
+        <div class="ychip ychip-clr" @click="clearSlot"><text class="t-ychip t-clr">×</text></div>
+      </div>
+
       <div class="plotbox" style="width: {{w}}px; height: {{h}}px">
-        <div class="grid-h" style="top: {{h}}px"></div>
-        <div class="grid-v"></div>
-        <div class="axis" if="{{hasAy}}" style="top: {{ay}}px"></div>
-        <div class="axis" if="{{hasAx}}" style="left: {{ax}}px; width: 2px; height: {{h}}px"></div>
-        <div class="seg-line {{showDeriv ? 'seg-d' : ''}}" for="{{segs}}" tid="i" style="left: {{$item.x}}px; top: {{$item.y}}px; height: {{$item.h}}px; width: {{$item.w}}px"></div>
-        <div class="marker" if="{{hasMarker}}" style="left: {{mx}}px"></div>
-        <div class="mdot" if="{{hasMarker}}" style="left: {{mpx}}px; top: {{mpy}}px"></div>
+        <!-- 真机支持 canvas：网格/轴线/刻度/曲线一次画完，不再往页面塞上千个节点 -->
+        <canvas class="plotcv" id="plotCanvas" width="400" height="260"></canvas>
+        <div class="grid-h" if="{{!canvasOK}}" style="top: {{h}}px"></div>
+        <div class="grid-v" if="{{!canvasOK}}"></div>
+        <div class="axis" if="{{!canvasOK && hasAy}}" style="top: {{ay}}px"></div>
+        <div class="axis" if="{{!canvasOK && hasAx}}" style="left: {{ax}}px; width: 2px; height: {{h}}px"></div>
+        <div class="seg-line {{showDeriv ? 'seg-d' : ''}} {{$item.cls}}" for="{{segs}}" tid="i" style="left: {{$item.x}}px; top: {{$item.y}}px; height: {{$item.h}}px; width: {{$item.w}}px"></div>
+        <div class="marker" if="{{!canvasOK && hasMarker}}" style="left: {{mx}}px"></div>
+        <div class="mdot" if="{{!canvasOK && hasMarker}}" style="left: {{mpx}}px; top: {{mpy}}px"></div>
       </div>
 
       <text class="t-sub" style="font-size: 23px; width: 100%; text-align: center; margin-top: 7px; margin-bottom: 11px">{{info}}</text>
+
+
 
       <!-- xy 取点：步进 x，实时读 f(x) 与 f′(x)，并在图上标出来 -->
       <div class="row" if="{{!editing && !nEdit && !xEdit}}">
@@ -67,6 +80,7 @@
       </div>
 
       <div class="view" if="{{!editing && !nEdit && !xEdit}}">
+
         <div class="row">
           <div class="row-main">
             <text class="row-title" style="font-size: 29px">函数</text>
@@ -82,18 +96,18 @@
         <div class="row">
           <div class="row-main">
             <text class="row-title" style="font-size: 29px">区间</text>
-            <text class="row-sub" style="font-size: 23px">步长自动</text>
+            <text class="row-sub" style="font-size: 23px">点数值可自己定</text>
           </div>
           <div class="seg">
             <div class="seg-btn" @click="nextRange"><text class="t-seg" style="font-size: 29px">‹</text></div>
-            <text class="seg-val" style="font-size: 23px">{{rangeName}}</text>
+            <text class="seg-val seg-val-on" style="font-size: 23px" @click="toggleRangeEdit">{{rangeName}}</text>
             <div class="seg-btn" @click="nextRange"><text class="t-seg" style="font-size: 29px">›</text></div>
           </div>
         </div>
 
         <div class="row">
           <div class="row-main">
-            <text class="row-title" style="font-size: 29px">曲线</text>
+            <text class="row-title" style="font-size: 29px">显示</text>
             <text class="row-sub" style="font-size: 23px">{{canDiff ? 'f 或 f′' : '不可导'}}</text>
           </div>
           <div class="seg">
@@ -143,86 +157,25 @@
 
       <!-- 自定义表达式键盘 -->
             <div class="pad" if="{{editing && !nEdit && !xEdit}}">
-      <div class="prow">
-        <div class="key" @click="tap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
-        <div class="key" @click="tap('8')"><text class="t-key" style="color: #ffffff">8</text></div>
-        <div class="key" @click="tap('9')"><text class="t-key" style="color: #ffffff">9</text></div>
-        <div class="key" @click="tap('←')"><text class="t-icon" style="color: #ff6b6b">←</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
-        <div class="key" @click="tap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
-        <div class="key" @click="tap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-        <div class="key" @click="tap('C')"><text class="t-key" style="color: #ff6b6b">C</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
-        <div class="key" @click="tap('2')"><text class="t-key" style="color: #ffffff">2</text></div>
-        <div class="key" @click="tap('3')"><text class="t-key" style="color: #ffffff">3</text></div>
-        <div class="key" @click="tap('x')"><text class="t-key" style="color: #32a3ff">x</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('0')"><text class="t-key" style="color: #ffffff">0</text></div>
-        <div class="key" @click="tap('.')"><text class="t-key" style="color: #ffffff">.</text></div>
-        <div class="key" @click="tap('−')"><text class="t-key" style="color: #f7b336">−</text></div>
-        <div class="key" @click="tap('+')"><text class="t-key" style="color: #f7b336">+</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('(')"><text class="t-key" style="color: #32a3ff">(</text></div>
-        <div class="key" @click="tap(')')"><text class="t-key" style="color: #32a3ff">)</text></div>
-        <div class="key" @click="tap('×')"><text class="t-key" style="color: #f7b336">×</text></div>
-        <div class="key" @click="tap('÷')"><text class="t-key" style="color: #f7b336">÷</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('◀')"><text class="t-icon" style="color: #ff6b6b">◀</text></div>
-        <div class="key" @click="tap('▶')"><text class="t-icon" style="color: #ff6b6b">▶</text></div>
-        <div class="key" @click="tap('^')"><text class="t-key" style="color: #f7b336">^</text></div>
-        <div class="key" @click="tap('√')"><text class="t-key" style="color: #32a3ff">√</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('sin')"><text class="t-key-sm" style="color: #32a3ff">sin</text></div>
-        <div class="key" @click="tap('cos')"><text class="t-key-sm" style="color: #32a3ff">cos</text></div>
-        <div class="key" @click="tap('tan')"><text class="t-key-sm" style="color: #32a3ff">tan</text></div>
-        <div class="key" @click="tap('ln')"><text class="t-key-md" style="color: #32a3ff">ln</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('log')"><text class="t-key-sm" style="color: #32a3ff">log</text></div>
-        <div class="key" @click="tap('asin')"><text class="t-key-sm" style="color: #32a3ff">asin</text></div>
-        <div class="key" @click="tap('π')"><text class="t-key" style="color: #e34afe">π</text></div>
-        <div class="key" @click="tap('e')"><text class="t-key" style="color: #e34afe">e</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('ⁿ√')"><text class="t-key-md" style="color: #32a3ff">ⁿ√</text></div>
-        <div class="key" @click="tap(',')"><text class="t-key" style="color: #32a3ff">,</text></div>
-        <div class="key" @click="tap('↑')"><text class="t-key" style="color: #f7b336">↑</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('|')"><text class="t-key" style="color: #32a3ff">|</text></div>
-        <div class="key" @click="tap('x²')"><text class="t-key-md" style="color: #32a3ff">x²</text></div>
-        <div class="key" @click="tap('x³')"><text class="t-key-md" style="color: #32a3ff">x³</text></div>
-      </div>
-      </div>
-      <div class="pill" if="{{editing && !nEdit && !xEdit}}" @click="toggleEdit">
-        <text class="t-pill" style="font-size: 31px">OK</text>
-      </div>
+              <div class="prow" for="{{keys}}" tid="r">
+                <div class="key" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
+                  <text class="{{$item.cls}}" style="color: {{$item.color}}">{{$item.txt}}</text>
+                </div>
+              </div>
+            </div>
 
-      <!-- 采样点数输入：输入框 + 数字键盘（对标方程页），第 4 行是常用值快捷键 -->
-      <div class="nbox" if="{{nEdit}}">
-        <text class="t-dis" style="color: #e8e8e8; font-size: 31px; text-align: left">{{nBuf}}</text>
-        <text class="t-help" style="font-size: 22px; text-align: left">采样点数 20 ~ 401</text>
-      </div>
       <div class="pad" if="{{nEdit}}">
         <div class="prow">
           <div class="key" @click="nTap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
           <div class="key" @click="nTap('8')"><text class="t-key" style="color: #ffffff">8</text></div>
           <div class="key" @click="nTap('9')"><text class="t-key" style="color: #ffffff">9</text></div>
-          <div class="key" @click="nTap('←')"><text class="t-icon" style="color: #ff6b6b">←</text></div>
+          <div class="key" @click="nTap('←')"><text class="t-icon" style="color: #ff3838">←</text></div>
         </div>
         <div class="prow">
           <div class="key" @click="nTap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
           <div class="key" @click="nTap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
           <div class="key" @click="nTap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-          <div class="key" @click="nTap('C')"><text class="t-key" style="color: #ff6b6b">C</text></div>
+          <div class="key" @click="nTap('C')"><text class="t-key" style="color: #ff3838">C</text></div>
         </div>
         <div class="prow">
           <div class="key" @click="nTap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
@@ -231,10 +184,10 @@
           <div class="key" @click="nTap('0')"><text class="t-key" style="color: #ffffff">0</text></div>
         </div>
         <div class="prow">
-          <div class="key" @click="quickN('80')"><text class="t-key-md" style="color: #32a3ff">80</text></div>
-          <div class="key" @click="quickN('200')"><text class="t-key-md" style="color: #32a3ff">200</text></div>
-          <div class="key" @click="quickN('120')"><text class="t-key-md" style="color: #32a3ff">120</text></div>
-          <div class="key" @click="quickN('401')"><text class="t-key-md" style="color: #32a3ff">401</text></div>
+          <div class="key" @click="quickN('80')"><text class="t-key-md" style="color: #0972f0">80</text></div>
+          <div class="key" @click="quickN('200')"><text class="t-key-md" style="color: #0972f0">200</text></div>
+          <div class="key" @click="quickN('120')"><text class="t-key-md" style="color: #0972f0">120</text></div>
+          <div class="key" @click="quickN('401')"><text class="t-key-md" style="color: #0972f0">401</text></div>
         </div>
       </div>
       <div class="pill" if="{{nEdit}}" @click="applyN">
@@ -243,7 +196,7 @@
 
       <!-- 取点 x 输入：输入框 + 数字键盘（负号 / 小数点，对标方程页） -->
       <div class="nbox" if="{{xEdit}}">
-        <text class="t-dis" style="color: #e8e8e8; font-size: 31px; text-align: left">x = {{xBuf}}</text>
+        <text class="t-dis" style="color: #ffffff; font-size: 31px; text-align: left">x = {{xBuf}}</text>
         <text class="t-help" style="font-size: 22px; text-align: left">在当前区间内取点，可输负号与小数</text>
       </div>
       <div class="pad" if="{{xEdit}}">
@@ -251,13 +204,13 @@
           <div class="key" @click="xTap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
           <div class="key" @click="xTap('8')"><text class="t-key" style="color: #ffffff">8</text></div>
           <div class="key" @click="xTap('9')"><text class="t-key" style="color: #ffffff">9</text></div>
-          <div class="key" @click="xTap('←')"><text class="t-icon" style="color: #ff6b6b">←</text></div>
+          <div class="key" @click="xTap('←')"><text class="t-icon" style="color: #ff3838">←</text></div>
         </div>
         <div class="prow">
           <div class="key" @click="xTap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
           <div class="key" @click="xTap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
           <div class="key" @click="xTap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-          <div class="key" @click="xTap('C')"><text class="t-key" style="color: #ff6b6b">C</text></div>
+          <div class="key" @click="xTap('C')"><text class="t-key" style="color: #ff3838">C</text></div>
         </div>
         <div class="prow">
           <div class="key" @click="xTap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
@@ -268,7 +221,7 @@
         <div class="prow">
           <div class="key" @click="xTap('0')"><text class="t-key" style="color: #ffffff">0</text></div>
           <div class="key" @click="xTap('.')"><text class="t-key" style="color: #ffffff">.</text></div>
-          <div class="key" @click="applyX"><text class="t-key-md" style="color: #54cc58">OK</text></div>
+          <div class="key" @click="applyX"><text class="t-key-md" style="color: #2ed49a">OK</text></div>
           <div class="key"><text class="t-key-sm" style="color: #ffffff"></text></div>
         </div>
       </div>
@@ -277,18 +230,64 @@
       </div>
       <div class="gap"></div>
     </scroll>
+
+    <!-- 坐标轴范围：贴底的浮层，不跟着 scroll 滚，避免「完成」被滚出屏幕 -->
+    <div class="rmask" if="{{rangeEdit}}" @click="toggleRangeEdit"></div>
+    <div class="rtune" if="{{rangeEdit}}">
+      <div class="rtune-hd">
+        <text class="rtune-title">坐标轴范围</text>
+        <div class="rtune-done" @click="toggleRangeEdit"><text class="rtune-bt">完成</text></div>
+      </div>
+      <div class="rtune-row">
+        <text class="rtune-k">X 最小</text>
+        <div class="seg">
+          <div class="seg-btn" @click="adjRange('xmin', -1)"><text class="t-seg" style="font-size: 27px">−</text></div>
+          <text class="seg-val" style="font-size: 24px">{{xminText}}</text>
+          <div class="seg-btn" @click="adjRange('xmin', 1)"><text class="t-seg" style="font-size: 27px">+</text></div>
+        </div>
+      </div>
+      <div class="rtune-row">
+        <text class="rtune-k">X 最大</text>
+        <div class="seg">
+          <div class="seg-btn" @click="adjRange('xmax', -1)"><text class="t-seg" style="font-size: 27px">−</text></div>
+          <text class="seg-val" style="font-size: 24px">{{xmaxText}}</text>
+          <div class="seg-btn" @click="adjRange('xmax', 1)"><text class="t-seg" style="font-size: 27px">+</text></div>
+        </div>
+      </div>
+      <div class="rtune-row">
+        <text class="rtune-k">Y 范围</text>
+        <div class="rtune-btn" @click="toggleYAuto"><text class="rtune-bt">{{yAuto ? '自动跟随' : '手动'}}</text></div>
+      </div>
+      <div class="rtune-row" if="{{!yAuto}}">
+        <text class="rtune-k">Y 最小</text>
+        <div class="seg">
+          <div class="seg-btn" @click="adjRange('ymin', -1)"><text class="t-seg" style="font-size: 27px">−</text></div>
+          <text class="seg-val" style="font-size: 24px">{{yminText}}</text>
+          <div class="seg-btn" @click="adjRange('ymin', 1)"><text class="t-seg" style="font-size: 27px">+</text></div>
+        </div>
+      </div>
+      <div class="rtune-row" if="{{!yAuto}}">
+        <text class="rtune-k">Y 最大</text>
+        <div class="seg">
+          <div class="seg-btn" @click="adjRange('ymax', -1)"><text class="t-seg" style="font-size: 27px">−</text></div>
+          <text class="seg-val" style="font-size: 24px">{{ymaxText}}</text>
+          <div class="seg-btn" @click="adjRange('ymax', 1)"><text class="t-seg" style="font-size: 27px">+</text></div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
-import { saveKey, loadKey } from '../../common/core/util.js'
-import { presets, plot, plotFn, tableFn } from '../../common/core/plot.js'
+import { saveKey, loadKey, dropKey } from '../../common/core/util.js'
+import { presets, plot, plotFn, tableFn, columnBars, niceRange, niceTicks } from '../../common/core/plot.js'
 import { formatNumber, parseExpr } from '../../common/core/calc.js'
 import { differentiate, astText, compileAst } from '../../common/core/calculus.js'
 import { descOf } from '../../common/core/keys.js'
 import { LIMITS, fits, clipCursor, clipText } from '../../common/core/limits.js'
+import * as K from '../../common/core/keypad.js'
 
 const W = 400
 const H = 260
@@ -299,39 +298,13 @@ const RANGES = [
 ]
 
 // 键位与计算器一致：数字/运算符/函数/光标
-const KEYS = [
-  ['7', 'num'], ['8', 'num'], ['9', 'num'], ['←', 'del'],
-  ['4', 'num'], ['5', 'num'], ['6', 'num'], ['C', 'del'],
-  ['1', 'num'], ['2', 'num'], ['3', 'num'], ['x', 'var'],
-  ['0', 'num'], ['.', 'num'], ['−', 'op'], ['+', 'op'],
-  ['(', 'var'], [')', 'var'], ['×', 'op'], ['÷', 'op'],
-  ['◀', 'del'], ['▶', 'del'], ['^', 'op'], ['√', 'fx'],
-  ['sin', 'fx'], ['cos', 'fx'], ['tan', 'fx'], ['ln', 'fx'],
-  ['log', 'fx'], ['asin', 'fx'], ['π', 'const'], ['e', 'const'],
-  ['ⁿ√', 'fx'], [',', 'var'], ['↑', 'op'], ['↑↑', 'op'],
-  ['↑↑↑', 'op'], ['|', 'var'], ['x²', 'fx'], ['x³', 'fx']
-]
 
-const COLOR = { num: '#ffffff', op: '#f7b336', del: '#ff6b6b', fx: '#32a3ff', var: '#32a3ff', const: '#e34afe' }
-const APPEND = { '×': '*', '÷': '/', '−': '-', '√': 'sqrt(', 'ⁿ√': 'root(', ',': ',', '|': '|',
-  '↑': '↑', '↑↑': '↑↑', '↑↑↑': '↑↑↑', 'x²': '^2', 'x³': '^3',
-  'sin': 'sin(', 'cos': 'cos(', 'tan': 'tan(',
-  'ln': 'ln(', 'log': 'log(', 'asin': 'asin(', '^': '^', 'π': 'π', 'e': 'e' }
-
-const ICONS = { '◀': 1, '▶': 1, '←': 1 }
+const COLOR = { num: '#ffffff', op: '#f7b336', del: '#ff3838', fx: '#0972f0', var: '#0972f0', const: '#e34afe' }
+const APPEND = K.APPEND
 
 function buildKeys() {
-  return KEYS.map(k => {
-    const label = k[0]
-    // 与计算器同一套字号档（base.css），以前这里是 15/16/20，跟计算器对不上
-    const cls = ICONS[label] ? 't-icon'
-      : (label.length >= 3 ? 't-key-sm' : (label.length === 2 ? 't-key-md' : 't-key'))
-    return { k: label, label: label, cls: cls, color: COLOR[k[1]] }
-  })
+  return K.toRows(K.CORE_ROWS.concat([K.PLOT_EXTRA]))
 }
-
-const brief = (v) => (isFinite(v) ? String(Math.round(v * 100) / 100) : '—')
-const cell = (v) => (isFinite(v) ? brief(v) : '—')
 
 export default {
   data: {
@@ -352,6 +325,11 @@ export default {
     shown: 'x^2',
     cur: 3,
     fnName: 'x²',
+    overlays: [],
+    overlayText: '0 条',
+    linkOn: true,
+    slots: ['x^2', '', '', '', ''],
+    slot: 0,
     derLine: '',
     segs: [],          // 已经画出来的竖段
     segsAll: [],       // 全部竖段（逐段显示用）
@@ -366,8 +344,23 @@ export default {
     ay: 0,
     hasAx: false,
     hasAy: false,
+    labXR: 0, labXT: 0, labYL: 0, labYT: 0, labOL: 0, labOT: 0, hasOr: false,
+    sharedY: '',
+    canvasOK: false,
+    curves: [],
     info: '',
     rangeName: '−10~10',
+    rangeEdit: false,
+    custom: false,
+    xminV: -10,
+    xmaxV: 10,
+    yAuto: true,
+    yminV: -5,
+    ymaxV: 5,
+    xminText: '−10',
+    xmaxText: '10',
+    yminText: '−5',
+    ymaxText: '5',
     probeX: 0,
     xText: '0',
     yText: '—',
@@ -380,6 +373,7 @@ export default {
 
   onInit() {
     appGlobal.bind(this.$app)
+    this.syncLink()
     this.keys = buildKeys()
     this.list = presets()
     this.presetIdx = 1
@@ -388,21 +382,39 @@ export default {
     this.refreshPretty()
     this.dirty = true
     this.info = '按「绘制」生成图像'
+    // 首次进页时 canvas 往往还没挂载完：稍后再试一次，让它一进来就有画面
+    this._boot = setTimeout(() => {
+      this._boot = null
+      if (!this.canvasOK) this.update()
+    }, 120)
   },
 
   onShow() {
     // 每次进页都重新接宿主：设置页改的开关立刻生效
     appGlobal.bind(this.$app)
+    this.syncLink()
     const self0 = this
     loadKey('ma_plot_mode', function (ok, v) {
       if (ok && v) self0.paintMode = String(v)
-      self0.paintNote = '绘制档：' + self0.paintProfile().name + '（每批 ' + self0.paintProfile().step + ' 段）'
+      self0.paintNote = '细节：' + self0.paintProfile().name + '（每曲线 ≤' + self0.paintProfile().cols + ' 段）'
     })
     loadKey('ma_plot_n', function (ok, v) {
       const n = ok ? parseInt(v, 10) : NaN
       const p = isNaN(n) ? 120 : Math.max(20, Math.min(401, n))
       self0.nPoint = p
       self0.nText = String(p)
+    })
+    // 「根据点求函数」页把拟合出来的式子放这儿，进来直接画
+    loadKey('ma_fit_expr', function (ok, v) {
+      if (!ok || !v) return
+      dropKey('ma_fit_expr', null)
+      self0.expr = String(v)
+      self0.slot = 0
+      self0.slots[0] = String(v)
+      self0.cur = self0.expr.length
+      self0.refreshPretty()
+      self0.showDeriv = false
+      self0.markDirty()
     })
     if (this.pendingUpdate) {
       this.pendingUpdate = false
@@ -412,8 +424,10 @@ export default {
   },
 
   /** 离开页面时清掉所有定时器，别让回调打到已销毁的页面上（真机上这类回调会把应用带崩） */
-  onHide() { this.clearTimers() },
-
+  onHide() {
+    if (this._boot) { clearTimeout(this._boot); this._boot = null }
+    this.clearTimers()
+  },
 
   refreshPretty() {
     const pretty = this.expr
@@ -448,6 +462,10 @@ export default {
   },
 
   doUpdate() {
+    this.doUpdateCore()
+  },
+
+  doUpdateCore() {
     this.dirty = false
     this.refreshPretty()
     const dr = this.derivative()
@@ -455,11 +473,12 @@ export default {
     if (!dr.ok) this.showDeriv = false
     this.derLine = dr.ok ? ('f′(x) = ' + dr.text) : ('f′(x)：' + dr.err)
 
-    const r = RANGES[this.range]
+    const xmin = this.xMin(), xmax = this.xMax()
     // 采样点数：87 → 401（内核上限）。点密了曲线才准，节点数不会跟着涨——
     // 下面按像素列聚合，一列只画一条竖段，最粗的曲线也只占"宽度"个节点。
-    const opt = { xmin: -r.k, xmax: r.k, n: this.nPoint, w: W, h: H }
-    const p = (this.showDeriv && dr.ok) ? plotFn(dr.f, opt) : plot(this.expr, opt)
+    const opt = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H }
+    if (!this.yAuto) { opt.ymin = this.yminV; opt.ymax = this.ymaxV }
+    let p = (this.showDeriv && dr.ok) ? plotFn(dr.f, opt) : plot(this.expr, opt)
     if (!p.ok) {
       this.stopPaint()
       this.segs = []
@@ -472,23 +491,86 @@ export default {
       this.probe(false)
       return
     }
-    // 把采样点按像素列聚成竖段：同一列里最低到最高连成一条，
-    // 曲线陡的地方自然变长，中间没采到样的地方（无定义/出视窗）自然断开
-    this.segsAll = this.buildSegs(p.dots)
-    this.startPaint()
+    // 把采样点按像素列聚成竖条：同一列里最低到最高连成一条，
+    // 曲线陡的地方自然变长，中间没采到样的地方（无定义/出视窗）自然断开。
+    // 每条曲线都有列数上限，5 条一起画也不会把页面节点堆爆。
+    // 每条曲线的列数预算：档位上限，且 5 条一起画时按总数 560 均分（宁可一起粗一点，也不要截掉尾部）
+    const cc = this.curveCount()
+    const budget = Math.max(24, Math.min(this.paintProfile().cols * (cc === 1 ? 2 : 1), Math.floor(560 / cc)))
+    this.paintNote = '细节：' + this.paintProfile().name + '（每曲线 ≤' + budget + ' 段）'
+    // 其余四条：先各自采样，再把纵轴区间并成一条（不然 2x² 与 3x² 各自缩放后长得一模一样）
+    const others = []
+    for (let si = 0; si < 5; si++) {
+      if (si === this.slot) continue
+      const se = String(this.slots[si] || '').trim()
+      if (!se) continue
+      const ro = plot(se, opt)
+      if (ro.ok) others.push({ si: si, expr: se, p: ro })
+    }
+    let mainP = p
+    let mainDots = p.dots
+    this.sharedY = ''
+    if (this.yAuto && others.length) {
+      let lo = p.ymin, hi = p.ymax
+      for (let k = 0; k < others.length; k++) {
+        lo = Math.min(lo, others[k].p.ymin)
+        hi = Math.max(hi, others[k].p.ymax)
+      }
+      const nr = niceRange(lo, hi)
+      const opt2 = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H, ymin: nr[0], ymax: nr[1] }
+      const pm = (this.showDeriv && dr.ok) ? plotFn(dr.f, opt2) : plot(this.expr, opt2)
+      if (pm.ok) {
+        mainP = pm
+        mainDots = pm.dots
+        for (let k = 0; k < others.length; k++) {
+          const ro2 = plot(others[k].expr, opt2)
+          if (ro2.ok) others[k].p = ro2
+        }
+        this.sharedY = brief(nr[0]) + '~' + brief(nr[1])
+      }
+    }
+    p = mainP
+    const curCls = 'seg-c' + (this.slot + 1)
+    this.curves = [{ ci: this.slot + 1, dots: mainDots }]
+    for (let k = 0; k < others.length; k++) {
+      this.curves.push({ ci: others[k].si + 1, dots: others[k].p.dots })
+    }
+    // 先试 canvas：它能一次画完整张图，页面节点是 0
+    this.canvasOK = this.drawCanvas(p)
+    if (this.canvasOK) this.paintNote = '细节：canvas 直绘 · 每曲线 ' + this.nPoint + ' 点'
+    if (this.canvasOK) {
+      this.segsAll = []
+    } else {
+      this.segsAll = this.buildSegs(mainDots, curCls, budget)
+      for (let k = 0; k < others.length; k++) {
+        this.segsAll = this.segsAll.concat(this.buildSegs(others[k].p.dots, 'seg-c' + (others[k].si + 1), budget))
+      }
+      // 硬上限：页面节点数直接决定渲染指令数量，超了真机就会崩（哪怕档位选最激进）
+      if (this.segsAll.length > 560) this.segsAll = this.segsAll.slice(0, 560)
+    }
     this.ax = p.ax === null ? 0 : p.ax
     this.ay = p.ay === null ? 0 : p.ay
     this.hasAx = p.ax !== null
     this.hasAy = p.ay !== null
-    this.rangeName = r.name
-    this.infoFinal = 'x ' + (r.k * -1) + '~' + r.k + '　y ' + brief(p.ymin) + '~' + brief(p.ymax) + '　' + p.sampled + ' 点'
+    this.hasOr = this.hasAx && this.hasAy && this.ax > 16 && this.ay < H - 16
+    this.labXR = W - 20
+    this.labXT = this.hasAy ? Math.max(0, Math.min(H - 18, this.ay - 18)) : 0
+    this.labYL = Math.min(W - 16, (this.hasAx ? this.ax : 0) + 5)
+    this.labYT = 0
+    this.labOL = Math.max(0, this.ax - 24)
+    this.labOT = Math.max(0, Math.min(H - 16, this.ay + 1))
+    this.lastP = p
+    this.syncRangeText()
+    this.infoFinal = 'x ' + brief(p.xmin) + '~' + brief(p.xmax) + '　y ' + brief(p.ymin) + '~' + brief(p.ymax) + '　' + p.sampled + ' 点'
+      + (this.sharedY ? ('　共用纵轴 ' + this.sharedY) : '')
+    this.startPaint()
 
     // 把取点挪进当前区间内
-    if (this.probeX > r.k) this.probeX = r.k
-    if (this.probeX < -r.k) this.probeX = -r.k
+    if (this.probeX > xmax) this.probeX = xmax
+    if (this.probeX < xmin) this.probeX = xmin
     // 标记点要落在可见范围内
-    const sx = W / (2 * r.k)
-    this.mx = Math.round((this.probeX + r.k) * sx)
+    const sx = W / ((xmax - xmin) || 1)
+    this.mx = Math.round((this.probeX - xmin) * sx)
 
     const parsed = parseExpr(this.expr)
     const f = parsed.ok ? compileAst(parsed.ast) : null
@@ -500,84 +582,213 @@ export default {
 
   /** 值表：24 行 x / f(x) / f′(x)（切换 tab 时才算） */
   refreshTable() {
-    const r = RANGES[this.range]
+    const xmin = this.xMin(), xmax = this.xMax()
+    const step = Math.max(0.01, Math.round(((xmax - xmin) / 24) * 1000) / 1000)
     const parsed = parseExpr(this.expr)
     const dr = this.derivative()
     const f = parsed.ok ? compileAst(parsed.ast) : null
     const t = parsed.ok
-      ? tableFn(f, { xmin: -r.k, xmax: r.k, step: r.step, maxRows: 24, f2: dr.ok ? dr.f : null })
+      ? tableFn(f, { xmin: xmin, xmax: xmax, step: step, maxRows: 24, f2: dr.ok ? dr.f : null })
       : { ok: false, rows: [] }
     this.rows = t.ok ? t.rows.map(row => ({
       a: brief(row.x), b: cell(row.y), c: row.dok ? cell(row.d) : '—'
     })) : []
   },
 
-  /** 采样点 → 按像素列聚合的竖段（一列一条，所以节点数 ≈ 图宽，与采样点数无关） */
-  buildSegs(dots) {
-    if (!dots || !dots.length) return []
-    const col = {}
-    for (let i = 0; i < dots.length; i++) {
-      const d = dots[i]
-      const c = col[d.px]
-      if (!c) col[d.px] = { lo: d.py, hi: d.py }
-      else {
-        if (d.py < c.lo) c.lo = d.py
-        if (d.py > c.hi) c.hi = d.py
-      }
-    }
-    const xs = []
-    for (const k in col) xs.push(Number(k))
-    xs.sort(function (a, b) { return a - b })
-    const out = []
-    // 采样越稀，一条竖段要越宽才能连成线（点数 80 时约 6px，401 时约 2px）
-    const segW = Math.max(2, Math.min(8, Math.ceil(W / this.nPoint) + 1))
-    for (let i = 0; i < xs.length; i++) {
-      const c = col[xs[i]]
-      out.push({ x: xs[i], y: c.lo, h: Math.max(2, c.hi - c.lo + 2), w: segW })
-    }
-    return out
+  /**
+   * 采样点 → 竖条。真正的列合并/节点上限在 core/plot.js 的 columnBars 里，
+   * 这里只把页面状态（点数、连线开关、图高）传进去。
+   */
+  /** canvas 句柄：拿不到就返回 null，页面自动退回 div 画法 */
+  cvCtx() {
+    let cv = null
+    try { cv = this.$element('plotCanvas') } catch (e) { cv = null }
+    if (!cv || !cv.getContext) return null
+    let ctx = null
+    try { ctx = cv.getContext('2d') } catch (e) { ctx = null }
+    return ctx || null
   },
 
-  /** 从左往右分段画出：先画一截，下一拍再画一截，避免一次改上百个节点 */
-  /** 分档：每批画多少条竖段、隔多久画下一批。保守最不容易卡，激进最快画完 */
+  cvColor(ci) {
+    const m = { 1: '#2ed49a', 2: '#f7b336', 3: '#ff3838', 4: '#0972f0', 5: '#c8c8c8' }
+    return m[ci] || '#c8c8c8'
+  },
+
+  /**
+   * 整张图一次画完：网格 → 轴线 → 刻度数字 → 曲线 → 取点标记。
+   * 用 canvas 画，页面里就没有上千个 div，"渲染指令堆爆" 那类崩溃从根上没了。
+   */
+  drawCanvas(p) {
+    const ctx = this.cvCtx()
+    if (!ctx) return false
+    const w = W, h = H
+    try {
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = '#0b0c10'
+      ctx.fillRect(0, 0, w, h)
+      if (!p || !p.ok) return true
+      const xmin = p.xmin, xmax = p.xmax, ymin = p.ymin, ymax = p.ymax
+      const sx = w / ((xmax - xmin) || 1)
+      const sy = h / ((ymax - ymin) || 1)
+      const px = function (x) { return (x - xmin) * sx }
+      const py = function (y) { return h - (y - ymin) * sy }
+      const xs = niceTicks(xmin, xmax, 5)
+      const ys = niceTicks(ymin, ymax, 5)
+      // 网格
+      ctx.strokeStyle = '#1c2026'
+      ctx.lineWidth = 1
+      for (let i = 0; i < xs.length; i++) {
+        const X = px(xs[i])
+        if (X < 0 || X > w) continue
+        ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, h); ctx.stroke()
+      }
+      for (let i = 0; i < ys.length; i++) {
+        const Y = py(ys[i])
+        if (Y < 0 || Y > h) continue
+        ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(w, Y); ctx.stroke()
+      }
+      const hasAx = xmin <= 0 && 0 <= xmax
+      const hasAy = ymin <= 0 && 0 <= ymax
+      const ax = hasAx ? px(0) : 0
+      const ay = hasAy ? py(0) : 0
+      // 轴线
+      ctx.strokeStyle = '#4a5158'
+      ctx.lineWidth = 2
+      if (hasAy) { ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(w, ay); ctx.stroke() }
+      if (hasAx) { ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, h); ctx.stroke() }
+      // 刻度数字
+      ctx.font = '13px sans-serif'
+      ctx.fillStyle = '#8b93a7'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'top'
+      const yBase = hasAy ? Math.min(h - 18, ay + 3) : h - 18
+      for (let i = 0; i < xs.length; i++) {
+        if (Math.abs(xs[i]) < 1e-9) continue
+        const X = px(xs[i])
+        if (X < 14 || X > w - 14) continue
+        ctx.fillText(brief(xs[i]), X, yBase)
+      }
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      const xBase = hasAx ? Math.max(22, ax - 4) : 22
+      for (let i = 0; i < ys.length; i++) {
+        if (Math.abs(ys[i]) < 1e-9) continue
+        const Y = py(ys[i])
+        if (Y < 10 || Y > h - 10) continue
+        ctx.fillText(brief(ys[i]), xBase, Y)
+      }
+      // 轴名 x / y 与原点
+      ctx.fillStyle = '#7b8494'
+      if (hasAy) {
+        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'
+        ctx.fillText('x', w - 6, Math.max(16, ay - 6))
+      }
+      if (hasAx) {
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top'
+        ctx.fillText('y', Math.min(w - 16, ax + 6), 2)
+      }
+      if (hasAx && hasAy) {
+        ctx.fillStyle = '#6b7385'
+        ctx.textAlign = 'right'; ctx.textBaseline = 'top'
+        ctx.fillText('0', ax - 5, ay + 2)
+      }
+      // 曲线：按点连折线；跳值（无定义/出视窗）处断开
+      const step = w / Math.max(1, this.nPoint - 1)
+      const mainCi = this.slot + 1
+      for (let c = 0; c < this.curves.length; c++) {
+        const cur = this.curves[c]
+        const dots = cur.dots || []
+        if (!dots.length) continue
+        const col = (this.showDeriv && cur.ci === mainCi) ? '#0972f0' : this.cvColor(cur.ci)
+        const thick = (cur.ci === mainCi && !this.showDeriv) ? 3 : 2
+        if (!this.linkOn) {
+          // 点阵：只按采样点画小方块，不连线（和设置里的「只画采样点」一致）
+          ctx.fillStyle = col
+          const sz = thick >= 3 ? 3 : 2
+          for (let i = 0; i < dots.length; i++) {
+            const d = dots[i]
+            if (d.px < -4 || d.px > w + 4 || d.py < -6000 || d.py > 6000) continue
+            ctx.fillRect(Math.round(d.px) - sz, Math.round(d.py) - sz, sz * 2, sz * 2)
+          }
+          continue
+        }
+        ctx.strokeStyle = col
+        ctx.lineWidth = thick
+        ctx.beginPath()
+        let started = false
+        let lx = 0
+        for (let i = 0; i < dots.length; i++) {
+          const d = dots[i]
+          if (d.px < -4 || d.px > w + 4 || d.py < -6000 || d.py > 6000) { started = false; continue }
+          if (started && d.px - lx > step * 2.6) started = false
+          if (started) ctx.lineTo(d.px, d.py)
+          else { ctx.moveTo(d.px, d.py); started = true }
+          lx = d.px
+        }
+        ctx.stroke()
+      }
+      // 取点标记
+      if (this.hasMarker) {
+        ctx.strokeStyle = '#3a4150'
+        ctx.lineWidth = 1
+        ctx.beginPath(); ctx.moveTo(this.mpx, 0); ctx.lineTo(this.mpx, h); ctx.stroke()
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(this.mpx - 2, this.mpy - 2, 4, 4)
+      }
+      return true
+    } catch (e) {
+      return false
+    }
+  },
+
+  buildSegs(dots, cls, maxCols) {
+    return columnBars(dots, {
+      w: W, height: this.h, nPoint: this.nPoint,
+      link: this.linkOn !== false, maxCols: maxCols, cls: cls
+    })
+  },
+
+  /**
+   * 分档：每条曲线最多画多少条竖条（=页面节点上限）。
+   * 以前这里控制"每批画几段、隔多久画下一批"，逐批 setData 会让渲染指令不断累加，
+   * 五条曲线时 op 从 354 一路涨到 2914，最后整页 0xC0000005 崩溃。
+   * 现在改成一次性渲染，档位只管节点预算。
+   */
   paintProfile() {
     const m = this.paintMode
-    if (m === 'safe') return { step: 16, delay: 24, name: '保守' }
-    if (m === 'fast') return { step: 80, delay: 6, name: '激进' }
-    return { step: 40, delay: 14, name: '均衡' }
+    if (m === 'safe') return { cols: 60, name: '保守' }
+    if (m === 'fast') return { cols: 120, name: '激进' }
+    return { cols: 96, name: '均衡' }
+  },
+
+  /** 该画几条曲线（当前槽 + 其余有内容的槽） */
+  curveCount() {
+    let n = 0
+    for (let i = 0; i < 5; i++) {
+      if (i === this.slot || String(this.slots[i] || '').trim()) n++
+    }
+    return Math.max(1, n)
   },
 
   setPaintMode(m) {
     appGlobal.tap()
     this.paintMode = m
     saveKey('ma_plot_mode', m, null)
-    this.paintNote = '绘制档：' + this.paintProfile().name + '（每批 ' + this.paintProfile().step + ' 段）'
+    this.paintNote = '细节：' + this.paintProfile().name + '（每曲线 ≤' + this.paintProfile().cols + ' 段）'
+    this.update()
   },
 
+  /** 一次性给全部竖条：不逐批刷，避免渲染指令堆积 */
   startPaint() {
     this.stopPaint()
-    this.paint(0)
+    this.segs = this.segsAll || []
+    this.info = this.infoFinal || ''
   },
 
   stopPaint() {
     if (this.paintTimer) {
       clearTimeout(this.paintTimer)
       this.paintTimer = 0
-    }
-  },
-
-  paint(from) {
-    const all = this.segsAll || []
-    const STEP = this.paintProfile().step
-    const to = Math.min(all.length, from + STEP)
-    this.segs = all.slice(0, to)
-    if (to < all.length) {
-      this.info = '绘制中 ' + Math.round(to / all.length * 100) + '%'
-      const self = this
-      this.paintTimer = setTimeout(function () { self.paint(to) }, this.paintProfile().delay)
-    } else {
-      this.paintTimer = 0
-      this.info = this.infoFinal
     }
   },
 
@@ -590,7 +801,6 @@ export default {
     this.dText = isFinite(d) ? brief(d) : '—'
     let ok = false
     if (p && p.ok && isFinite(y) && this.mpx !== undefined) {
-      const r = RANGES[this.range]
       const sy = H / (p.ymax - p.ymin)
       const py = Math.round(H - (y - p.ymin) * sy)
       if (py >= 0 && py <= H) {
@@ -600,22 +810,74 @@ export default {
       }
     }
     this.hasMarker = ok
+    if (this.canvasOK) this.drawCanvas(p || this.lastP)
   },
 
   xPrev() {
     appGlobal.tap()
-    const r = RANGES[this.range]
-    this.probeX = Math.round((this.probeX - (r.k / 10)) * 1000) / 1000
-    if (this.probeX < -r.k) this.probeX = -r.k
+    const span = this.xMax() - this.xMin()
+    this.probeX = Math.round((this.probeX - (span / 20)) * 1000) / 1000
+    if (this.probeX < this.xMin()) this.probeX = this.xMin()
     this.markDirty()
   },
 
   xNext() {
     appGlobal.tap()
-    const r = RANGES[this.range]
-    this.probeX = Math.round((this.probeX + (r.k / 10)) * 1000) / 1000
-    if (this.probeX > r.k) this.probeX = r.k
+    const span = this.xMax() - this.xMin()
+    this.probeX = Math.round((this.probeX + (span / 20)) * 1000) / 1000
+    if (this.probeX > this.xMax()) this.probeX = this.xMax()
     this.markDirty()
+  },
+
+  /** 切换 y1..y5：把当前编辑内容存回旧槽，载入新槽 */
+  switchSlot(i) {
+    appGlobal.tap()
+    if (i === this.slot) return
+    this.slots[this.slot] = this.expr
+    this.slot = i
+    this.expr = String(this.slots[i] || '')
+    this.cur = this.expr.length
+    this.editing = true
+    this.nEdit = false
+    this.xEdit = false
+    this.refreshPretty()
+    this.scheduleUpdate()
+  },
+
+  /** 绘制方式由「总设置 → 显示 → 曲线绘制」决定，这里只负责取当前值 */
+  syncLink() {
+    this.linkOn = appGlobal.linkOn()
+    this.linkText = this.linkOn ? '连线' : '点阵'
+  },
+
+  /** 清空当前槽 */
+  clearSlot() {
+    appGlobal.tap()
+    this.slots[this.slot] = ''
+    this.expr = ''
+    this.cur = 0
+    this.refreshPretty()
+    this.update()
+  },
+
+  addCurve() {
+    appGlobal.tap()
+    if (this.overlays.length >= 2) { this.info = '最多叠两条曲线'; this.infoFinal = '最多叠两条曲线'; return }
+    const e = String(this.expr || '').trim()
+    if (!e) return
+    for (let i = 0; i < this.overlays.length; i++) {
+      if (this.overlays[i].expr === e) { this.infoFinal = '这条已经在图上了'; return }
+    }
+    this.overlays.push({ expr: e })
+    this.overlayText = this.overlays.length + ' 条'
+    this.update()
+  },
+
+  clearCurves() {
+    appGlobal.tap()
+    this.overlays = []
+    this.overlayText = '0 条'
+    this.update()
   },
 
   prevFn() {
@@ -636,11 +898,73 @@ export default {
     this.markDirty()
   },
 
+  /* ---------- 坐标轴范围：预设循环 + 自定义 ---------- */
+  xMin() { return this.custom ? this.xminV : -RANGES[this.range].k },
+  xMax() { return this.custom ? this.xmaxV : RANGES[this.range].k },
+
+  syncRangeText() {
+    this.xminText = brief(this.xMin())
+    this.xmaxText = brief(this.xMax())
+    this.yminText = brief(this.yAuto ? 0 : this.yminV)
+    this.ymaxText = brief(this.yAuto ? 0 : this.ymaxV)
+    this.rangeName = this.custom
+      ? (this.xminText + '~' + this.xmaxText)
+      : RANGES[this.range].name
+  },
+
+  toggleRangeEdit() {
+    appGlobal.tap()
+    this.rangeEdit = !this.rangeEdit
+    if (this.rangeEdit) this.syncRangeText()
+  },
+
+  toggleYAuto() {
+    appGlobal.tap()
+    this.yAuto = !this.yAuto
+    if (!this.yAuto) {
+      // 切到手动时，用当前自动范围做起点，避免一上来就是一片空白
+      const p = this.lastP
+      if (p && p.ok) {
+        const span = p.ymax - p.ymin
+        this.yminV = Math.round((p.ymin - span * 0.1) * 10) / 10
+        this.ymaxV = Math.round((p.ymax + span * 0.1) * 10) / 10
+      }
+    }
+    this.syncRangeText()
+    this.markDirty()
+    this.doUpdate()
+  },
+
+  adjRange(which, d) {
+    appGlobal.tap()
+    // 第一次动步进就切到自定义，从当前显示的范围起步
+    if (!this.custom) {
+      this.xminV = this.xMin()
+      this.xmaxV = this.xMax()
+      this.custom = true
+    }
+    if (which === 'xmin') {
+      this.xminV = Math.max(-50, Math.min(this.xmaxV - 1, Math.round(this.xminV + d)))
+    } else if (which === 'xmax') {
+      this.xmaxV = Math.max(this.xminV + 1, Math.min(50, Math.round(this.xmaxV + d)))
+    } else if (which === 'ymin') {
+      this.yminV = Math.max(-1000, Math.min(this.ymaxV - 0.5, Math.round((this.yminV + d) * 10) / 10))
+    } else {
+      this.ymaxV = Math.max(this.yminV + 0.5, Math.min(1000, Math.round((this.ymaxV + d) * 10) / 10))
+    }
+    this.syncRangeText()
+    this.markDirty()
+    this.doUpdate()
+  },
+
   nextRange() {
     appGlobal.tap()
     this.range = (this.range + 1) % RANGES.length
+    this.custom = false
     this.rangeName = RANGES[this.range].name
+    this.syncRangeText()
     this.markDirty()
+    this.doUpdate()
   },
 
   setN(v) {
@@ -770,8 +1094,7 @@ export default {
     this.xEdit = false
     this.resetScroll()
     if (!isFinite(v)) return
-    const r = RANGES[this.range]
-    this.probeX = Math.max(-r.k, Math.min(r.k, v))
+    this.probeX = Math.max(this.xMin(), Math.min(this.xMax(), v))
     this.markDirty()
   },
 
@@ -844,7 +1167,7 @@ export default {
     appGlobal.tap()
     const d = descOf(k)
     this.desc = d ? (k + '：' + d) : ''
-    if (k === 'C') { this.expr = ''; this.cur = 0; this.scheduleUpdate(); return }
+    if (k === 'C') { this.expr = ''; this.cur = 0; this.slots[this.slot] = ''; this.scheduleUpdate(); return }
     if (k === '◀') { if (this.cur > 0) this.cur--; this.refreshPretty(); return }
     if (k === '▶') { if (this.cur < this.expr.length) this.cur++; this.refreshPretty(); return }
     if (k === '←') {
@@ -852,6 +1175,7 @@ export default {
         this.expr = this.expr.slice(0, this.cur - 1) + this.expr.slice(this.cur)
         this.cur--
       }
+      this.slots[this.slot] = this.expr
       this.scheduleUpdate()
       return
     }
@@ -860,6 +1184,7 @@ export default {
       this.expr = this.expr.slice(0, this.cur) + add + this.expr.slice(this.cur)
       this.cur += add.length
     }
+    this.slots[this.slot] = this.expr
     this.scheduleUpdate()
   },
 
@@ -885,41 +1210,57 @@ export default {
 <style>
   @import '../../common/style/base.css';
   .chips { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 7px; }
-  .chip { height: 58px; border-radius: 29px; background-color: #2a2a2c; align-items: center; justify-content: center; padding-left: 22px; padding-right: 22px; margin: 4px 7px; }
-  .chip-on { background-color: #2f6fed; }
+  .chip { height: 58px; border-radius: 26px; background-color: #2c2c2c; align-items: center; justify-content: center; padding-left: 22px; padding-right: 22px; margin: 4px 7px; }
+  .chip-on { background-color: #0972f0; }
   .t-chip { font-size: 27px; color: #ffffff; }
 
   .expbar {
     width: 100%;
     min-height: 68px;
     flex-shrink: 0;
-    background-color: #111111;
-    border-radius: 25px;
+    background-color: #1a1b1b;
+    border-radius: 26px;
     align-items: center;
     padding-left: 22px;
     padding-right: 22px;
     margin-bottom: 5px;
   }
 
-  .t-help { color: #8b8f96; width: 100%; }
+  .t-help { color: #808080; width: 100%; }
+  .plotcv { width: 400px; min-width: 400px; height: 260px; min-height: 260px; background-color: #0b0c10; }
+
   .plotbox {
     position: relative;
     flex-shrink: 0;
     background-color: #0d0f12;
-    border-radius: 18px;
+    border-radius: 16px;
     margin-top: 4px;
   }
 
   .grid-h { position: absolute; left: 0; width: 100%; height: 2px; background-color: #22262c; }
   .grid-v { position: absolute; top: 0; left: 0; width: 2px; height: 100%; background-color: #22262c; }
   .axis { position: absolute; left: 0; width: 100%; height: 2px; background-color: #4a5158; }
+  .axlab { position: absolute; width: 14px; font-size: 15px; color: #8b93a7; text-align: center; }
+  .axor { position: absolute; width: 22px; font-size: 13px; color: #6b7385; text-align: center; }
   /* 曲线：一列一条竖段拼成连续线（比点阵密、节点还更少） */
-  .seg-line { position: absolute; width: 4px; border-radius: 2px; background-color: #54cc58; }
-  .seg-d { background-color: #32a3ff; }
+  .seg-line { position: absolute; width: 4px; border-radius: 8px; background-color: #2ed49a; }
+  .seg-d { background-color: #0972f0; }
+  .yrow { flex-direction: row; align-items: center; justify-content: space-between; margin-left: 14px; margin-right: 14px; margin-top: 8px; margin-bottom: 6px; }
+.ychip-clr { background-color: #2c2c2c; }
+.ychip { width: 62px; height: 54px; border-radius: 26px; background-color: #1a1b1b; align-items: center; justify-content: center; }
+.ychip-on { background-color: #2c2c2c; border-width: 2px; border-style: solid; border-color: #f7b336; }
+.t-ychip { font-size: 26px; color: #ffffff; text-align: center; line-height: 54px; }
+  .seg-line.seg-c1 { background-color: #2ed49a; }
+  .seg-line.seg-c2 { background-color: #f7b336; }
+  .seg-line.seg-c3 { background-color: #ff3838; }
+  .seg-line.seg-c4 { background-color: #0972f0; }
+  .seg-line.seg-c5 { background-color: #c8c8c8; }
+.seg-line.seg-o1 { background-color: #f7b336; }
+  .seg-line.seg-o2 { background-color: #ff3838; }
 
   /* 取点标记：一条竖线 + 一个亮点 */
   .marker { position: absolute; top: 0; width: 2px; height: 100%; background-color: rgba(255, 200, 87, 0.55); }
-  .mdot { position: absolute; width: 13px; height: 13px; border-radius: 7px; background-color: #ffc857; }
+  .mdot { position: absolute; width: 13px; height: 13px; border-radius: 8px; background-color: #ffc857; }
 
   /* 本页的行都是「标题 + 步进器」：可用宽度只有 266px，横排会把标题挤成竖排，
      所以改成上下排——标题一行，步进器一行居中。 */
@@ -936,19 +1277,54 @@ export default {
     margin-top: 9px;
   }
 
+  /* 自定义坐标轴：点「区间」的数值展开这块面板 */
+  .seg-val-on { color: #7fb2ff; }
+  .page { position: relative; }
+  .rmask {
+    position: absolute; left: 0; top: 0; width: 432px; height: 514px;
+    background-color: rgba(0, 0, 0, 0.62);
+  }
+  .rtune {
+    position: absolute; left: 12px; bottom: 12px;
+    width: 408px; min-width: 408px;
+    padding-top: 6px; padding-bottom: 8px;
+    background-color: #1a1b1b; border-radius: 22px; flex-direction: column;
+  }
+  .rtune-hd {
+    width: 100%; min-width: 100%; height: 54px; min-height: 54px;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    padding-left: 18px; padding-right: 14px;
+  }
+  .rtune-title { font-size: 24px; color: #ffffff; }
+  .rtune-row {
+    width: 100%; min-width: 100%; height: 50px; min-height: 50px;
+    flex-direction: row; align-items: center; justify-content: space-between;
+    padding-left: 18px; padding-right: 14px;
+  }
+  .rtune-k { font-size: 22px; color: #c8c8c8; }
+  .rtune-btn {
+    width: 124px; min-width: 124px; height: 40px; min-height: 40px; border-radius: 22px;
+    background-color: #1d2330; align-items: center; justify-content: center;
+  }
+  .rtune-bt { font-size: 22px; color: #c8c8c8; }
+  .rtune-done {
+    width: 116px; min-width: 116px; height: 40px; min-height: 40px; border-radius: 22px;
+    background-color: #1c6b4e; align-items: center; justify-content: center;
+  }
+
   .tbl { width: 100%; max-height: 342px; flex-direction: column; }
   .trow { width: 100%; flex-direction: row; align-items: center; }
   .thead { border-bottom-width: 2px; border-bottom-color: #2a2e34; border-bottom-style: solid; padding-bottom: 4px; margin-bottom: 4px; }
-  .tcell { width: 103px; text-align: center; color: #e8e8e8; }
-  .tc-h { color: #8b8f96; }
+  .tcell { width: 103px; text-align: center; color: #ffffff; }
+  .tc-h { color: #808080; }
 
   .nbox {
     width: 100%;
     min-height: 72px;
     flex-direction: column;
     justify-content: center;
-    background-color: #111111;
-    border-radius: 25px;
+    background-color: #1a1b1b;
+    border-radius: 26px;
     padding-left: 22px;
     padding-right: 22px;
     margin-bottom: 11px;
@@ -966,13 +1342,13 @@ export default {
     height: 79px;
     margin: 0 6px;
     border-radius: 22px;
-    background-color: #1c1c1e;
+    background-color: #1a1b1b;
     align-items: center;
     justify-content: center;
   }
 
   .kbtn-on {
-    background-color: #2f6fed;
+    background-color: #0972f0;
   }
 
   .t-kbtn {

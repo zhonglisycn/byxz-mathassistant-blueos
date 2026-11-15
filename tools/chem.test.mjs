@@ -144,6 +144,68 @@ test('计数文本', () => {
   assert.equal(C.fmtMass(18), '18')
 })
 
+section('方程式库（来自轻元素 1.0.6）')
+
+const Q = await import('./data/equations.js')
+
+test('7 个分类，共 227 条', () => {
+  assert.equal(Q.EQUATION_CATS.length, 7)
+  let n = 0
+  for (const c of Q.EQUATION_CATS) {
+    assert.ok(c.id && c.name, '分类缺 id/name')
+    assert.ok(Array.isArray(c.list) && c.list.length > 0, c.name + ' 为空')
+    n += c.list.length
+  }
+  assert.equal(n, 227)
+})
+
+test('分类顺序与条数', () => {
+  const want = { acidbase: 23, precipitate: 95, displace: 11, decompose: 14, combine: 34, burn: 9, other: 41 }
+  for (const c of Q.EQUATION_CATS) assert.equal(c.list.length, want[c.id], c.id + ' 条数不对')
+  assert.deepEqual(Q.EQUATION_CATS.map(c => c.id), ['acidbase', 'precipitate', 'displace', 'decompose', 'combine', 'burn', 'other'])
+})
+
+test('每条都有反应式/反应物/生成物，且只有一个等号', () => {
+  for (const c of Q.EQUATION_CATS) {
+    for (const it of c.list) {
+      assert.ok(it.e && it.r && it.p, c.id + ' 字段缺失：' + it.e)
+      const neq = it.e.indexOf('≠') >= 0
+      if (neq) {
+        // 少数条目是「不反应」判断，用 ≠ 而不是 =
+        assert.equal(it.p, '无反应', '不反应条目应标无反应：' + it.e)
+      } else {
+        assert.equal((it.e.match(/=/g) || []).length, 1, '等号数量不对：' + it.e)
+      }
+      assert.ok(it.e.indexOf(' ') > 0, '反应式格式异常：' + it.e)
+    }
+  }
+})
+
+test('没有重复方程式', () => {
+  const seen = new Set()
+  for (const c of Q.EQUATION_CATS) {
+    for (const it of c.list) {
+      assert.ok(!seen.has(it.e), '重复：' + it.e)
+      seen.add(it.e)
+    }
+  }
+})
+
+test('下标已归一成 ASCII 数字，没有 Unicode 下标 / 全角等号', () => {
+  const bad = /[\u2080-\u2089\uFF1D]/
+  for (const c of Q.EQUATION_CATS) for (const it of c.list) {
+    assert.ok(!bad.test(it.e), '含非法字符：' + it.e)
+  }
+})
+
+test('元素过滤能命中常见金属与非金属', () => {
+  const all = [].concat.apply([], Q.EQUATION_CATS.map(c => c.list))
+  for (const sym of ['Fe', 'Cu', 'H', 'O', 'Ca', 'Na']) {
+    const hit = all.filter(it => it.e.indexOf(sym) >= 0).length
+    assert.ok(hit > 0, '没找到含 ' + sym + ' 的方程式')
+  }
+})
+
 const failed = results.filter(r => !r.ok)
 for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '  -> ' + r.msg))
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')

@@ -235,7 +235,7 @@ export default {
   .hd { position: absolute; left: 0; top: 0; width: 432px; height: 40px; }
   .back {
     position: absolute; left: 10px; top: 2px; width: 64px; height: 36px;
-    line-height: 36px; font-size: 26px; color: #7aa7ff; text-align: center;
+    line-height: 36px; font-size: 26px; color: #0972f0; text-align: center;
   }
   .title {
     position: absolute; left: 84px; top: 4px; width: 264px; height: 34px;
@@ -245,20 +245,20 @@ export default {
   .scroll { position: absolute; left: 0; top: 42px; width: 432px; height: 462px; flex-direction: column; }
   .intro {
     width: 404px; height: 26px; line-height: 26px; margin-left: 14px;
-    font-size: 11px; color: #8e8e93;
+    font-size: 11px; color: #9a9a9a;
   }
   .fitem {
     width: 404px; height: 66px; margin-left: 14px; margin-bottom: 10px;
-    padding-left: 18px; padding-right: 16px; border-radius: 18px;
-    background-color: #1c1c1e; flex-direction: row; align-items: center;
+    padding-left: 18px; padding-right: 16px; border-radius: 16px;
+    background-color: #1a1b1b; flex-direction: row; align-items: center;
   }
   .fmain { flex: 1; flex-direction: column; }
   .fname { width: 100%; height: 28px; line-height: 28px; font-size: 18px; color: #ffffff; }
-  .fexpr { width: 100%; height: 22px; line-height: 22px; font-size: 12px; color: #8e8e93; }
-  .fgo { width: 24px; height: 30px; line-height: 30px; font-size: 22px; color: #48484a; }
+  .fexpr { width: 100%; height: 22px; line-height: 22px; font-size: 12px; color: #9a9a9a; }
+  .fgo { width: 24px; height: 30px; line-height: 30px; font-size: 22px; color: #3c3c3c; }
   .foot {
     width: 404px; height: 22px; line-height: 22px; margin-left: 14px; margin-top: 4px;
-    font-size: 10px; color: #6b7078;
+    font-size: 10px; color: #808080;
   }
   .gap { width: 432px; height: 12px; }
 
@@ -266,39 +266,39 @@ export default {
   .fcard {
     position: relative; width: 404px; min-width: 404px; height: 44px; min-height: 44px;
     margin-left: 14px; margin-top: 4px; flex-shrink: 0;
-    border-radius: 16px; background-color: #141414; align-items: center; justify-content: center;
+    border-radius: 16px; background-color: #000000; align-items: center; justify-content: center;
   }
-  .fcard-t { width: 380px; height: 30px; line-height: 30px; font-size: 13px; color: #d8d8d8; text-align: center; }
+  .fcard-t { width: 380px; height: 30px; line-height: 30px; font-size: 13px; color: #ffffff; text-align: center; }
 
   .field {
     position: relative; width: 404px; min-width: 404px; height: 42px; min-height: 42px;
-    margin-left: 14px; margin-top: 4px; flex-shrink: 0; border-radius: 14px;
-    background-color: #1c1c1e; flex-direction: row; align-items: center; padding-left: 14px; padding-right: 14px;
+    margin-left: 14px; margin-top: 4px; flex-shrink: 0; border-radius: 12px;
+    background-color: #1a1b1b; flex-direction: row; align-items: center; padding-left: 14px; padding-right: 14px;
   }
   .field-on { background-color: #263d4d; }
-  .flabel { width: 150px; height: 30px; line-height: 30px; font-size: 14px; color: #d8d8d8; }
+  .flabel { width: 150px; height: 30px; line-height: 30px; font-size: 14px; color: #ffffff; }
   .fval { flex: 1; height: 30px; line-height: 30px; font-size: 20px; color: #ffffff; text-align: right; }
-  .funit { width: 70px; height: 30px; line-height: 30px; font-size: 11px; color: #8e8e93; text-align: right; }
+  .funit { width: 70px; height: 30px; line-height: 30px; font-size: 11px; color: #9a9a9a; text-align: right; }
 
   .res {
     position: relative; width: 404px; min-width: 404px; height: 58px; min-height: 58px;
     margin-left: 14px; margin-top: 8px; flex-shrink: 0; border-radius: 16px; background-color: #101010;
   }
-  .rline { width: 380px; height: 26px; line-height: 26px; margin-left: 14px; font-size: 17px; color: #69f0ae; }
+  .rline { width: 380px; height: 26px; line-height: 26px; margin-left: 14px; font-size: 17px; color: #2ed49a; }
   .rerr { width: 380px; height: 26px; line-height: 26px; margin-left: 14px; font-size: 14px; color: #ff8a65; }
-  .rhint { width: 380px; height: 26px; line-height: 26px; margin-left: 14px; font-size: 11px; color: #6b7078; }
+  .rhint { width: 380px; height: 26px; line-height: 26px; margin-left: 14px; font-size: 11px; color: #808080; }
 
   .kgrid { width: 304px; min-width: 304px; margin-left: 64px; margin-top: 8px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-shrink: 0; }
   .key {
     position: relative; width: 70px; min-width: 70px; height: 38px; min-height: 38px; margin: 3px; flex-shrink: 0;
-    border-radius: 10px; background-color: #242424; align-items: center; justify-content: center;
+    border-radius: 12px; background-color: #2c2c2c; align-items: center; justify-content: center;
   }
   .key-t { width: 70px; height: 38px; line-height: 38px; font-size: 21px; color: #ffffff; text-align: center; }
-  .k-eq { color: #54cc58; }
-  .k-fn { color: #32a3ff; }
+  .k-eq { color: #2ed49a; }
+  .k-fn { color: #0972f0; }
   .tip {
     width: 404px; min-width: 404px; height: 20px; min-height: 20px; margin-left: 14px; margin-top: 4px;
-    line-height: 20px; font-size: 10px; color: #6b7078; text-align: center; flex-shrink: 0;
+    line-height: 20px; font-size: 10px; color: #808080; text-align: center; flex-shrink: 0;
   }
 
   /* 字号设置：只放大内容，不改变固定布局的行高/键位 */

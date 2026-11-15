@@ -37,11 +37,15 @@
       </div>
 
       <div class="inp" if="{{free}}">
-        <text class="t-dis" style="color: #e8e8e8; font-size: 31px; text-align: left">{{shown}}</text>
+        <text class="t-dis" style="color: #ffffff; font-size: 31px; text-align: left">{{shown}}</text>
         <text class="t-help" style="font-size: 22px; text-align: left">{{desc}}</text>
       </div>
 
-      <text class="t-sub" style="font-size: 23px; width: 100%; margin-bottom: 5px" if="{{!free}}">{{form}}</text>
+      <div class="subrow" if="{{!free}}">
+        <div class="cb2" @click="tap('◀')"><text class="cb-t">◀</text></div>
+        <text class="t-sub" style="font-size: 23px">{{form}}</text>
+        <div class="cb2" @click="tap('▶')"><text class="cb-t">▶</text></div>
+      </div>
       <div class="chips" if="{{!free}}">
         <div class="chip {{$item.on ? 'chip-on' : ''}}" for="{{fields}}" tid="k" @click="pick($item.k)">
           <text class="t-chip" style="font-size: 27px; color: #ffffff">{{$item.text}}</text>
@@ -57,65 +61,17 @@
       </div>
 
             <div class="pad" if="{{!solved && free}}">
-      <div class="prow">
-        <div class="key" @click="tap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
-        <div class="key" @click="tap('8')"><text class="t-key" style="color: #ffffff">8</text></div>
-        <div class="key" @click="tap('9')"><text class="t-key" style="color: #ffffff">9</text></div>
-        <div class="key" @click="tap('←')"><text class="t-icon" style="color: #ffffff">←</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
-        <div class="key" @click="tap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
-        <div class="key" @click="tap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-        <div class="key" @click="tap('C')"><text class="t-key" style="color: #ff6b6b">C</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
-        <div class="key" @click="tap('2')"><text class="t-key" style="color: #ffffff">2</text></div>
-        <div class="key" @click="tap('3')"><text class="t-key" style="color: #ffffff">3</text></div>
-        <div class="key" @click="tap('x')"><text class="t-key" style="color: #32a3ff">x</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('0')"><text class="t-key" style="color: #ffffff">0</text></div>
-        <div class="key" @click="tap('.')"><text class="t-key" style="color: #ffffff">.</text></div>
-        <div class="key" @click="tap('−')"><text class="t-key" style="color: #ffffff">−</text></div>
-        <div class="key" @click="tap('+')"><text class="t-key" style="color: #ffffff">+</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('=')"><text class="t-key" style="color: #32a3ff">=</text></div>
-        <div class="key" @click="tap('(')"><text class="t-key" style="color: #32a3ff">(</text></div>
-        <div class="key" @click="tap(')')"><text class="t-key" style="color: #32a3ff">)</text></div>
-        <div class="key" @click="tap('^')"><text class="t-key" style="color: #ffffff">^</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('×')"><text class="t-key" style="color: #ffffff">×</text></div>
-        <div class="key" @click="tap('÷')"><text class="t-key" style="color: #ffffff">÷</text></div>
-        <div class="key" @click="tap('π')"><text class="t-key" style="color: #ffffff">π</text></div>
-        <div class="key" @click="tap('e')"><text class="t-key" style="color: #ffffff">e</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('%')"><text class="t-key" style="color: #f7b336">%</text></div>
-        <div class="key" @click="tap('!')"><text class="t-key" style="color: #f7b336">!</text></div>
-        <div class="key" @click="tap('abs')"><text class="t-key-sm" style="color: #32a3ff">abs</text></div>
-        <div class="key" @click="tap('tan')"><text class="t-key-sm" style="color: #32a3ff">tan</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('√')"><text class="t-key" style="color: #ffffff">√</text></div>
-        <div class="key" @click="tap('sin')"><text class="t-key-sm" style="color: #32a3ff">sin</text></div>
-        <div class="key" @click="tap('ln')"><text class="t-key-md" style="color: #32a3ff">ln</text></div>
-        <div class="key" @click="tap('log')"><text class="t-key-sm" style="color: #32a3ff">log</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('ⁿ√')"><text class="t-key-md" style="color: #32a3ff">ⁿ√</text></div>
-        <div class="key" @click="tap(',')"><text class="t-key" style="color: #32a3ff">,</text></div>
-        <div class="key" @click="tap('↑')"><text class="t-key" style="color: #f7b336">↑</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('|')"><text class="t-key" style="color: #32a3ff">|</text></div>
-        <div class="key" @click="tap('x²')"><text class="t-key-md" style="color: #32a3ff">x²</text></div>
-        <div class="key" @click="tap('x³')"><text class="t-key-md" style="color: #32a3ff">x³</text></div>
-      </div>
-      </div>
+              <div class="prow prow-cur">
+                <div class="key key-mv" style="width: 196px" @click="tap('◀')"><text class="t-icon" style="color: #9a9a9a">◀ 左移</text></div>
+                <div class="key key-mv" style="width: 196px" @click="tap('▶')"><text class="t-icon" style="color: #9a9a9a">右移 ▶</text></div>
+              </div>
+              <div class="prow" for="{{eqKeys}}" tid="r">
+                <div class="key" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
+                  <text class="{{$item.cls}}" style="color: {{$item.color}}">{{$item.txt}}</text>
+                </div>
+              </div>
+            </div>
+
       <div class="pad" if="{{!solved && !free}}">
       <div class="prow">
         <div class="key" @click="tap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
@@ -127,7 +83,7 @@
         <div class="key" @click="tap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
         <div class="key" @click="tap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
         <div class="key" @click="tap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-        <div class="key" @click="tap('C')"><text class="t-key" style="color: #ff6b6b">C</text></div>
+        <div class="key" @click="tap('C')"><text class="t-key" style="color: #ff3838">C</text></div>
       </div>
       <div class="prow">
         <div class="key" @click="tap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
@@ -158,16 +114,19 @@
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
 import { solveLinear, solveQuadratic, solveSystem2, solveNumeric, solveEquation, rootLines, makeLines, strictExact } from '../../common/core/solver.js'
+import { solveSystemText, formatSystemSolution } from '../../common/core/linsys.js'
 import { evaluate, displayResult } from '../../common/core/calc.js'
 import { formatNumber } from '../../common/core/calc.js'
 import { descOf } from '../../common/core/keys.js'
 import { LIMITS, fits, clipCursor, clipText } from '../../common/core/limits.js'
+import * as K from '../../common/core/keypad.js'
 
 const MODES = [
   { k: 'free', name: '自由式子', hint: '写 2x+3=7；没有 x 时按四则/函数直接算' },
   { k: 'line', name: '一次方程', hint: 'a·x + b = 0' },
   { k: 'quad', name: '二次方程', hint: 'a·x² + b·x + c = 0，含复根与顶点' },
   { k: 'sys', name: '二元一次方程组', hint: 'a1x + b1y = c1 ； a2x + b2y = c2' },
+  { k: 'sysn', name: '多元方程组', hint: '直接写方程，用 ； 分隔，最多 5 个未知数' },
   { k: 'any', name: '数值求根', hint: 'f(x) = 0，在 −20 ~ 20 之间找实根' }
 ]
 
@@ -188,6 +147,15 @@ const FORMS = {
 
 // 系数模式只需要数字与负号；自由式子还要运算符与函数
 const KEYS_NUM = ['7', '8', '9', '←', '4', '5', '6', 'C', '1', '2', '3', '−', '0', '.', '+', '']
+// 多元方程组：需要 = ； 和 x y z u v
+const KEYS_SYS = [
+  '7', '8', '9', '←',
+  '4', '5', '6', 'C',
+  '1', '2', '3', '；',
+  '0', '.', '−', '+',
+  '=', 'x', 'y', 'z',
+  'u', 'v', '(', ')'
+]
 const KEYS_FREE = [
   '7', '8', '9', '←',
   '4', '5', '6', 'C',
@@ -201,29 +169,31 @@ const KEYS_FREE = [
   '|', 'x²', 'x³'
 ]
 
-function buildKeys(free) {
-  const list = free ? KEYS_FREE : KEYS_NUM
+function buildKeys(free, sysMode) {
+  const list = sysMode ? KEYS_SYS : (free ? KEYS_FREE : KEYS_NUM)
   const out = []
   for (let i = 0; i < list.length; i++) {
     const k = list[i]
     if (!k) { out.push({ k: '', label: '', cls: 't-key-sm', color: '#ffffff' }); continue }
     let color = '#ffffff', cls = 't-key'
     if (k === '←') cls = 't-icon'
-    else if (k === 'C') color = '#ff6b6b'
+    else if (k === 'C') color = '#ff3838'
     else if ('−+×÷^↑'.indexOf(k) >= 0) color = '#f7b336'
-    else if (k === '=' || k === 'x' || k === '(' || k === ')' || k === '|' || k === ',') color = '#32a3ff'
+    else if (k === '=' || k === 'x' || k === 'y' || k === 'z' || k === 'u' || k === 'v' || k === '(' || k === ')' || k === '|' || k === ',') color = '#0972f0'
+    else if (k === '；') color = '#f7b336'
     else if (k === 'π' || k === 'e') color = '#e34afe'
-    else if (k === 'ⁿ√' || k === '√' || k === 'x²' || k === 'x³') { color = '#32a3ff'; cls = 't-key-md' }
-    else if (k.length >= 2) { color = '#32a3ff'; cls = 't-key-sm' }   // sin/ln/log/√
+    else if (k === 'ⁿ√' || k === '√' || k === 'x²' || k === 'x³') { color = '#0972f0'; cls = 't-key-md' }
+    else if (k.length >= 2) { color = '#0972f0'; cls = 't-key-sm' }   // sin/ln/log/√
     out.push({ k: k, label: k, cls: cls, color: color })
   }
   return out
 }
 
-const APPEND = {
-  '×': '*', '÷': '/', '−': '-', '√': 'sqrt(', 'ⁿ√': 'root(', ',': ',', '|': '|',
-  '↑': '↑', 'x²': '^2', 'x³': '^3',
-  'abs': 'abs(', 'tan': 'tan('
+const APPEND = K.APPEND
+
+/** 方程页的自由方程键盘：代数键盘 + 变量/绝对值/分号一行 */
+function buildEqKeys() {
+  return K.toRows(K.ALG_ROWS.concat([[['x', 'var'], ['|x|', 'fx'], ['；', 'br']]]))
 }
 
 export default {
@@ -237,6 +207,7 @@ export default {
     free: true,
     form: '',
     fields: [],
+    eqKeys: [],
     curKey: '',
     keys: [],
     text: '2x+3=7',
@@ -253,6 +224,7 @@ export default {
 
   onInit() {
     this.picking = true
+    this.eqKeys = buildEqKeys()
     appGlobal.bind(this.$app)
   },
 
@@ -268,16 +240,16 @@ export default {
     for (let i = 0; i < MODES.length; i++) {
       if (MODES[i].k === k) { this.curName = MODES[i].name; this.curHint = MODES[i].hint }
     }
-    this.free = (k === 'free' || k === 'any')
+    this.free = (k === 'free' || k === 'any' || k === 'sysn')
     this.form = FORMS[k] || ''
     this.fields = (FIELDS[k] || []).map(f => ({ k: f.k, val: f.val, on: false, text: f.k + ' = ' + f.val }))
     this.curKey = this.fields.length ? this.fields[0].k : ''
-    this.keys = buildKeys(this.free)
+    this.keys = buildKeys(this.free, k === 'sysn')
     this.solved = false
     this.answer = ''
     this.general = ''
     this.steps = []
-    this.text = (k === 'any') ? 'x^2-2' : '2x+3=7'
+    this.text = (k === 'any') ? 'x^2-2' : (k === 'sysn' ? 'x+y+z=6;2x-y=1;z=2' : '2x+3=7')
     this.cur = this.text.length
     this.syncChips()
     this.refresh()
@@ -312,9 +284,24 @@ export default {
     return this.fields[0]
   },
 
+  moveField(step) {
+    const i = this.fields.findIndex(f => f.k === this.curKey)
+    if (i < 0) return
+    const j = Math.max(0, Math.min(this.fields.length - 1, i + step))
+    this.curKey = this.fields[j].k
+    this.syncChips()
+  },
+
   tap(k) {
     appGlobal.tap()
     if (!k) return
+    if (k === '◀' || k === '▶') {
+      const step = k === '◀' ? -1 : 1
+      if (!this.free) { this.moveField(step); return }
+      if (step < 0) { if (this.cur > 0) this.cur-- } else if (this.cur < this.text.length) this.cur++
+      this.refresh()
+      return
+    }
     const d = descOf(k)
     this.desc = d ? (k + '：' + d) : ''
     if (!this.free) {
@@ -363,7 +350,19 @@ export default {
     let steps = []
     let done = false
 
-    if (this.mode === 'free') {
+    if (this.mode === 'sysn') {
+      const r = solveSystemText(this.text, { maxVars: 5 })
+      if (!r.ok) this.setSingle(r.err)
+      else {
+        general = '方程组（' + r.vars.length + ' 个未知数）'
+        const ls = formatSystemSolution(r, { exactFirst: this.exactFirst })
+        this.lines = ls.map((t, i) => ({ text: t, cls: i === 0 ? 't-line-strong' : 't-line-dim' }))
+        steps = r.steps
+        if (r.kind === 'none') this.lines = [{ text: '无解', cls: 't-line-strong' }]
+        if (r.kind === 'infinite') this.lines = [{ text: '无穷多组解', cls: 't-line-strong' }]
+      }
+      done = true
+    } else if (this.mode === 'free') {
       // 自由式子没有 x、也没有等号时，按普通四则/函数算式求值；
       // 否则 solveEquation 会要求等号，用户会以为"自由式不能算四则"。
       if (this.text.indexOf('x') < 0 && this.text.indexOf('=') < 0) {
@@ -461,20 +460,29 @@ export default {
   .inp {
     width: 100%;
     min-height: 72px;
-    background-color: #111111;
-    border-radius: 25px;
+    background-color: #1a1b1b;
+    border-radius: 26px;
     align-items: center;
     padding-left: 22px;
     padding-right: 22px;
     margin-bottom: 11px;
   }
 
+  .prow-cur { justify-content: center; margin-bottom: 8px; }
+  .key-mv {
+    height: 54px;
+    border-radius: 26px;
+    background-color: #1a1b1b;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+  }
   .chips { width: 100%; flex-direction: row; flex-wrap: wrap; margin-bottom: 11px; }
 
   .chip {
     height: 54px;
-    border-radius: 27px;
-    background-color: #2a2a2c;
+    border-radius: 26px;
+    background-color: #2c2c2c;
     align-items: center;
     justify-content: center;
     padding-left: 18px;
@@ -482,17 +490,17 @@ export default {
     margin: 4px 7px 4px 0;
   }
 
-  .chip-on { background-color: #2f6fed; }
+  .chip-on { background-color: #0972f0; }
   .t-chip { font-size: 27px; }
 
-  .t-step { color: #b9bec6; width: 100%; margin-top: 5px; }
+  .t-step { color: #c8c8c8; width: 100%; margin-top: 5px; }
 
   /* 结果双行：开关决定哪行加粗/绿色，另一行灰色；两行都在 */
   .t-line { width: 100%; margin-top: 7px; font-size: 34px; }
   .t-line-sm { font-size: 25px; }
-  .t-line-on { color: #54cc58; font-weight: bold; }
-  .t-line-off { color: #b9bec6; }
+  .t-line-on { color: #2ed49a; font-weight: bold; }
+  .t-line-off { color: #c8c8c8; }
 
-  .t-help { color: #8b8f96; width: 100%; }
+  .t-help { color: #808080; width: 100%; }
   .gap { width: 100%; height: 22px; }
 </style>

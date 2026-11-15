@@ -18,9 +18,9 @@ import { saveKey, loadKey } from './util.js'
 import { vibrate } from './vib.js'
 import { createShare } from './share.js'
 
-const FIELDS = ['deg', 'exact', 'vib', 'fs', 'full']
-const DEFAULTS = { deg: false, exact: false, vib: true, fs: 1, full: false }
-const STORAGE_KEYS = { deg: 'ma_deg', exact: 'ma_exact', vib: 'ma_vib', fs: 'ma_fs', full: 'ma_full' }
+const FIELDS = ['deg', 'exact', 'vib', 'fs', 'full', 'link']
+const DEFAULTS = { deg: false, exact: false, vib: true, fs: 1, full: false, link: true }
+const STORAGE_KEYS = { deg: 'ma_deg', exact: 'ma_exact', vib: 'ma_vib', fs: 'ma_fs', full: 'ma_full', link: 'ma_link' }
 
 function isBool(v) { return v === true || v === false }
 function isFs(v) { return v === 0 || v === 1 || v === 2 }
@@ -54,12 +54,13 @@ export function createApp(opts) {
     vib: DEFAULTS.vib,
     fs: DEFAULTS.fs,
     full: DEFAULTS.full,
+    link: DEFAULTS.link,
     loaded: false,
     lastVib: 0,
 
     _warned: false,
     _storageTried: false,
-    _dirty: { deg: false, exact: false, vib: false, fs: false, full: false },
+    _dirty: { deg: false, exact: false, vib: false, fs: false, full: false, link: false },
     _hostKeys: { deg: false, exact: false, vib: false, fs: false, full: false },
 
     /**
@@ -67,7 +68,7 @@ export function createApp(opts) {
      * 宿主里没有值的键 → 用本页值/默认值补上并发布（显式默认值）。
      */
     bind(hostApp) {
-      this._hostKeys = { deg: false, exact: false, vib: false, fs: false, full: false }
+      this._hostKeys = { deg: false, exact: false, vib: false, fs: false, full: false, link: false }
       const h = sh.bind(hostApp)
       const b = h ? sh.bag() : null
       if (!b) {
@@ -180,6 +181,15 @@ export function createApp(opts) {
       return isBool(this.full) ? this.full : DEFAULTS.full
     },
 
+    /** 曲线绘制：连成色带（true）还是只画采样点（false） */
+    linkOn() {
+      const b = sh.bag()
+      if (b && isBool(b.link)) return b.link
+      return isBool(this.link) ? this.link : DEFAULTS.link
+    },
+
+    /** 长式显示：true 跑马灯（自动横向滚动）/ false 静态（截断省略） */
+
     /** 轻振动（开关关掉时静默；80ms 节流，连打键盘不每键一震） */
     tap() {
       if (!this.vibOn()) return false
@@ -195,6 +205,7 @@ export function createApp(opts) {
     setVib(v) { return this._set('vib', v) },
     setFs(v) { return this._set('fs', v) },
     setFull(v) { return this._set('full', v) },
+    setLink(v) { return this._set('link', v) },
 
     _set(k, v) {
       const val = k === 'fs' ? normFs(v) : !!v

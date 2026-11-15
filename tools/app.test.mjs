@@ -52,6 +52,7 @@ test('裸启动（无 storage、无 $app）→ 默认值：角度关、精确关
   assert.equal(app.vibOn(), true)
   assert.equal(app.fsOn(), 1)
   assert.equal(app.fullOn(), false)
+  assert.equal(app.linkOn(), true, '曲线绘制默认连线')
   assert.equal(warns.length, 1, '拿不到共享宿主只 warn 一次')
   app.bind(null)
   assert.equal(warns.length, 1, '第二次 bind 不应再 warn')
@@ -67,6 +68,21 @@ test('有 $app.$def、storage 读不到 → 默认值显式发布到共享袋（
   assert.equal(def.maShared.vib, true)
   assert.equal(def.maShared.fs, 1)
   assert.equal(def.maShared.full, false)
+  assert.equal(def.maShared.link, true)
+})
+
+test('曲线绘制开关：setLink 落盘并跨页可见', () => {
+  const saved = {}
+  const def = {}
+  const a = page({ saveKey: (k, v) => { saved[k] = v } })
+  a.bind({ $def: def })
+  a.setLink(false)
+  assert.equal(a.linkOn(), false)
+  assert.equal(saved.ma_link, '0', '应写到 ma_link')
+  assert.equal(def.maShared.link, false, '应发布到共享袋')
+  const b = page()
+  b.bind({ $def: def })
+  assert.equal(b.linkOn(), false, '另一页读到同一值')
 })
 
 test('storage 路径：读到存档值（键名不变）', () => {

@@ -128,7 +128,10 @@ export function plotFn(f, opts) {
     pts.push({ x: x, y: y })
   }
   if (!good) return { ok: false, err: '这段区间内函数没有取值', dots: [], xmin: xmin, xmax: xmax }
-  const range = robustRange(pts, o)
+  // 允许外部指定 y 范围（用户手动规定坐标轴数值）；不合法就退回自动
+  const yminO = Number(o.ymin), ymaxO = Number(o.ymax)
+  const manualY = isFinite(yminO) && isFinite(ymaxO) && ymaxO - yminO > 1e-9
+  const range = manualY ? { ymin: yminO, ymax: ymaxO } : robustRange(pts, o)
   const px = toPixels(pts, { w: num(o.w, 172), h: num(o.h, 200) }, {
     xmin: xmin, xmax: xmax, ymin: range.ymin, ymax: range.ymax
   })
@@ -187,4 +190,112 @@ export function tableFn(f, opts) {
   }
   if (!rows.length) return { ok: false, err: '区间太窄，取不到点', rows: [] }
   return { ok: true, rows: rows, step: step }
+}
+
+/**
+ * 采样点 → 竖条（页面画曲线用）。
+ *
+ * 一列像素只出一条，相邻列的宽度并进这一条（宽 = 列距 + 条宽，高 = 两列极值并集），
+ * 所以曲线读起来是连续色带，节点数却只有"列数"。
+ *
+ * 为什么要 maxCols：真机上页面渲染指令（op）涨到阈值会让模拟器整页崩
+ * （RenderOpManager page op larger … → 0xC0000005）。5 条曲线同时画时，
+ * 节点数必须被卡住，宁可曲线粗一点也不能把节点堆上去。
+ *
+ * opts: { w, height, nPoint, link, maxCols, cls }
+ * 返回 [{ x, y, h, w, cls }]
+ */
+export function columnBars(dots, opts) {
+  const o = opts || {}
+  if (!dots || !dots.length) return []
+  const W = num(o.w, 402)
+  const Hh = num(o.height, 300)
+  const nPoint = Math.max(20, Math.round(o.nPoint || 120))
+  const link = o.link !== false
+  const maxCols = Math.max(8, Math.round(o.maxCols || 96))
+  const cls = o.cls || ''
+  const segW = Math.max(2, Math.min(8, Math.ceil(W / nPoint) + 1))
+
+  // 同一像素列里取最低/最高
+  const col = {}
+  for (let i = 0; i < dots.length; i++) {
+    const d = dots[i]
+    const c = col[d.px]
+    if (!c) col[d.px] = { lo: d.py, hi: d.py }
+    else {
+      if (d.py < c.lo) c.lo = d.py
+      if (d.py > c.hi) c.hi = d.py
+    }
+  }
+  const xs = []
+  for (const k in col) xs.push(Number(k))
+  xs.sort(function (a, b) { return a - b })
+
+  let cols = []
+  for (let i = 0; i < xs.length; i++) {
+    const c = col[xs[i]]
+    cols.push({ x: xs[i], x2: xs[i], lo: c.lo, hi: c.hi })
+  }
+  // 列太多：按序号等分，每组并成一条（保极值包络，丢中间细节）
+  if (cols.length > maxCols) {
+    const group = cols.length / maxCols
+    const merged = []
+    for (let g = 0; g < maxCols; g++) {
+      let a = Math.floor(g * group)
+      let b = Math.floor((g + 1) * group)
+      if (b <= a) b = a + 1
+      if (a >= cols.length) break
+      if (b > cols.length) b = cols.length
+      let lo = cols[a].lo
+      let hi = cols[a].hi
+      for (let i = a + 1; i < b; i++) {
+        if (cols[i].lo < lo) lo = cols[i].lo
+        if (cols[i].hi > hi) hi = cols[i].hi
+      }
+      merged.push({ x: cols[a].x, x2: cols[b - 1].x, lo: lo, hi: hi })
+    }
+    cols = merged
+  }
+
+  const out = []
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i]
+    let x = c.x
+    let w = Math.max(segW, c.x2 - c.x + segW)
+    let y = c.lo
+    let h = Math.max(2, c.hi - c.lo + 2)
+    const nx = (i + 1 < cols.length) ? cols[i + 1].x : c.x2
+    const gap = nx - c.x
+    if (link && i + 1 < cols.length && gap > 0 && gap <= 24) {
+      const b = cols[i + 1]
+      const lo = Math.min(c.lo, b.lo)
+      const hi = Math.max(c.hi, b.hi)
+      // 跨过极点（1/x 的 x=0）时两列纵向差极大，连起来会画出一根通天的柱子，这里断开
+      if (hi - lo <= Hh * 0.5) {
+        y = lo
+        h = Math.max(2, hi - lo + 2)
+        w = gap + segW
+      }
+    }
+    out.push({ x: x, y: y, h: h, w: w, cls: cls })
+  }
+  return out
+}
+
+/**
+ * 把区间向外取整到 1/2/5×10^k。多曲线叠在一起时先把各自区间并起来，
+ * 再用它取整，纵轴刻度才读得顺（也保证了 2x² 与 3x² 共用同一把尺）。
+ */
+export function niceRange(lo, hi) {
+  if (!isFinite(lo) || !isFinite(hi) || hi <= lo) return [lo, hi]
+  const span = hi - lo
+  const step = Math.pow(10, Math.floor(Math.log(span / 2) / Math.LN10))
+  const cand = [1, 2, 5, 10]
+  let unit = cand[cand.length - 1] * step
+  for (let i = 0; i < cand.length; i++) {
+    if (span / (cand[i] * step) <= 2) { unit = cand[i] * step; break }
+  }
+  const a = Math.floor(lo / unit) * unit
+  const b = Math.ceil(hi / unit) * unit
+  return [Math.round(a * 1e6) / 1e6, Math.round(b * 1e6) / 1e6]
 }

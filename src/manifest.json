@@ -1,8 +1,8 @@
 {
   "package": "com.byxz.mathassistant",
   "name": "理科助手",
-  "versionName": "2.7.0",
-  "versionCode": 270,
+  "versionName": "2.15.6",
+  "versionCode": 233,
   "appCategory": [
     "utilities"
   ],
@@ -53,6 +53,12 @@
         "component": "index"
       },
       "pages/Circuit": {
+        "component": "index"
+      },
+      "pages/Mathlab": {
+        "component": "index"
+      },
+      "pages/Fit": {
         "component": "index"
       }
     }

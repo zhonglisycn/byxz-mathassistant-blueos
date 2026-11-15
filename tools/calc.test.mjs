@@ -257,6 +257,40 @@ test('分块阶乘任务与完整阶乘一致', () => {
   assert.equal(s, C.evaluate('100!').exact)
 })
 
+test('新质因数分解算法：与 BigInt 逐位一致（0~300 全扫 + 几个大数）', () => {
+  function ref(n) {
+    let r = 1n
+    for (let i = 2n; i <= BigInt(n); i++) r *= i
+    return r.toString()
+  }
+  for (let n = 0; n <= 300; n++) {
+    const r = C.evaluate(n + '!')
+    const got = r.exact !== undefined && r.exact !== null ? String(r.exact) : String(r.re)
+    assert.equal(got, ref(n), n + '! 不一致')
+  }
+  for (const n of [500, 1000, 2000]) {
+    const r = C.evaluate(n + '!')
+    assert.equal(String(r.exact), ref(n), n + '! 不一致')
+  }
+})
+
+test('10000! 位数与首尾正确（不解全串，省内存）', () => {
+  const r = C.evaluate('10000!')
+  assert.equal(r.digits, 35660)
+  assert.equal(r.exact.length, 35660)
+  // 10000! 的首 12 位与末 12 位（末位一定是 0 串，用 BigInt 对过）
+  assert.equal(r.exact.slice(0, 12), '284625968091')
+  assert.equal(r.exact.slice(-12), '000000000000')
+})
+
+test('阶乘任务按步推进也能算完且等于完整值', () => {
+  const job = C.createFactorialJob(2000)
+  let guard = 0
+  while (!job.done() && guard < 100000) { job.step(40); guard++ }
+  assert.ok(job.done())
+  assert.equal(job.digits(), String(C.evaluate('2000!').exact))
+})
+
 section('阶乘上限（170! 以上走大数通道）')
 
 test('170! 仍在数字范围内', () => {
@@ -468,5 +502,55 @@ test('超过阶乘上限 → 明确报错', () => {
 
 const failed = results.filter(r => !r.ok)
 for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '  -> ' + r.msg))
+
+section('新增函数：cot / sec / csc / mod / log2 / floor')
+
+test('倒数三角函数', () => {
+  eq('cot(45)', 1, 1e-9, { deg: true })
+  eq('sec(0)', 1)
+  eq('csc(30)', 2, 1e-9, { deg: true })
+  bad('cot(0)', { deg: true })
+  bad('csc(0)', { deg: true })
+})
+
+test('mod 取余（含负数与超大数）', () => {
+  eq('mod(7,3)', 1)
+  eq('mod(-7,3)', -1)
+  eq('mod(2^70,7)', 4)          // 与 bigMod 一致
+  bad('mod(7,0)')
+  bad('mod(7)')
+})
+
+test('log2 与 floor/ceil', () => {
+  eq('log2(8)', 3)
+  eq('log2(1024)', 10)
+  eq('floor(2.7)', 2)
+  eq('ceil(-2.3)', -2)
+})
+
+section('超级阶乘 n$')
+
+test('n$ = 1!·2!·…·n!', () => {
+  eq('0$', 1)
+  eq('1$', 1)
+  eq('2$', 2)
+  eq('3$', 12)
+  eq('4$', 288)
+  eq('5$', 34560)
+})
+
+test('n$ 超大走精确串', () => {
+  const r = C.evaluate('10$')
+  assert.ok(r.ok)
+  assert.ok(r.huge, '10$ 应该走 huge 分支')
+  assert.ok(String(r.exact || r.sci || '').length > 0, '应带精确串或科学计数')
+})
+
+test('n$ 非法输入', () => {
+  bad('(-1)$')
+  bad('2.5$')
+  bad('61$')
+})
+
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')
 if (failed.length) process.exit(1)

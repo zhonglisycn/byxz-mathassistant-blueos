@@ -145,7 +145,53 @@ test('非法表达式报错', () => {
   assert.equal(P.table('x^2+(', {}).ok, false)
 })
 
+test('columnBars：节点数不超过上限（真机 op 溢出会整页崩）', () => {
+  const p = P.plot('x^2', { xmin: -10, xmax: 10, n: 401, w: 402, h: 300 })
+  for (const maxCols of [8, 40, 68, 110]) {
+    const bars = P.columnBars(p.dots, { w: 402, height: 300, nPoint: 401, maxCols: maxCols })
+    assert.ok(bars.length <= maxCols, maxCols + ' 列上限却出 ' + bars.length + ' 条')
+  }
+})
+
+test('columnBars：五条曲线一起画也压得住', () => {
+  const p = P.plot('sin(x)', { xmin: -10, xmax: 10, n: 120, w: 402, h: 300 })
+  const budget = 68
+  let total = 0
+  for (let i = 0; i < 5; i++) total += P.columnBars(p.dots, { w: 402, height: 300, nPoint: 120, maxCols: budget }).length
+  assert.ok(total <= 560, '五条共 ' + total + ' 条，超过 560 的硬上限')
+})
+
+test('columnBars：关掉连线就是细点', () => {
+  const p = P.plot('sin(x)', { xmin: -10, xmax: 10, n: 120, w: 402, h: 300 })
+  // 不合并列（maxCols 够大）时，点阵模式每条只是个窄块，宽度 = 条宽
+  const bars = P.columnBars(p.dots, { w: 402, height: 300, nPoint: 120, maxCols: 120, link: false })
+  const wide = bars.filter(b => b.w > 6)
+  assert.equal(bars.length, 120, '120 个采样列应出 120 条，实际 ' + bars.length)
+  assert.equal(wide.length, 0, '点阵模式下不应该有宽条')
+})
+
+test('columnBars：极点不连通天柱', () => {
+  const p = P.plot('1/x', { xmin: -5, xmax: 5, n: 201, w: 402, h: 300 })
+  const bars = P.columnBars(p.dots, { w: 402, height: 300, nPoint: 201, maxCols: 96 })
+  const tall = bars.filter(b => b.h > 300 * 0.5 + 2)
+  assert.equal(tall.length, 0, '有 ' + tall.length + ' 条超过半屏，说明补桥没断开')
+})
+
 const failed = results.filter(r => !r.ok)
 for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '  -> ' + r.msg))
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')
 if (failed.length) process.exit(1)
+
+// ---- 多曲线共用纵轴：niceRange 把并集向外取整 ----
+{
+  const a = P.niceRange(0, 3)
+  assert.ok(a[0] <= 0 && a[1] >= 3, 'niceRange 必须包住原区间')
+  assert.ok(isFinite(a[0]) && isFinite(a[1]), '取整结果是有限数')
+  const b = P.niceRange(-0.4, 0.9)
+  assert.ok(b[0] <= -0.4 && b[1] >= 0.9, '小跨度也要包住')
+  const c = P.niceRange(-120, 340)
+  assert.ok(c[0] <= -120 && c[1] >= 340, '大跨度也要包住')
+  assert.ok(c[1] - c[0] <= (340 + 120) * 3, '取整不能离谱放大')
+  const d = P.niceRange(5, 5)
+  assert.ok(d[0] === 5 && d[1] === 5, '退化区间原样返回')
+}

@@ -13,6 +13,9 @@
       <div class="tab {{mode=='mass' ? 'tab-on' : 'tab-off'}}" @click="setMode('mass')">
         <text class="tab-t">摩尔质量</text>
       </div>
+      <div class="tab {{mode=='eq' ? 'tab-on' : 'tab-off'}}" @click="setMode('eq')">
+        <text class="tab-t">方程式</text>
+      </div>
     </div>
 
     <!-- 分页元素卡片：每页只渲染当前页，避免 118 格整表把真机拖死 -->
@@ -64,11 +67,73 @@
       <text class="dh" if="{{sel.equations.length > 0}}">相关化学方程式</text>
       <text class="deq" for="{{sel.equations}}" tid="i">{{$item}}</text>
 
+      <div class="dbtn dbtn2" @click="eqOfElement(sel.symbol)">
+        <text class="dbt">查含 {{sel.symbol}} 的方程式</text>
+      </div>
+
       <div class="dbtn" @click="setMode('table')">
         <text class="dbt">‹ 返回元素列表</text>
       </div>
       <div class="dend"></div>
     </scroll>
+
+    <!-- 方程式查询 -->
+    <div class="eqwrap" if="{{mode=='eq'}}">
+      <div class="eqq">
+        <div class="eqq-l" @click="toggleSubPick">
+          <text class="eqq-t">{{eqQ ? ('查 ' + eqQ) : '查物质 · 点这里多选'}}</text>
+        </div>
+        <div class="eqq-r" if="{{eqQ}}" @click="qPop"><text class="eqq-c">删</text></div>
+        <div class="eqq-r" if="{{eqQ}}" @click="qClear"><text class="eqq-c">清空</text></div>
+      </div>
+
+      <div class="echips" if="{{!eqPickOn}}">
+        <div class="eqchip {{$item.on}}" for="{{eqChips}}" tid="i" @click="setEqCat($item.i)">
+          <text class="eqchip-t">{{$item.t}}</text>
+        </div>
+      </div>
+
+      <div class="eqpanel" if="{{eqPickOn}}">
+        <div class="eqp-tabs">
+          <div class="eqp-tab {{eqPGrp === 0 ? 'eqp-tab-on' : ''}}" @click="setPGrp(0)">
+            <text class="eqp-tab-t">常用物质</text>
+          </div>
+          <div class="eqp-tab {{eqPGrp === 1 ? 'eqp-tab-on' : ''}}" @click="setPGrp(1)">
+            <text class="eqp-tab-t">元素</text>
+          </div>
+        </div>
+        <div class="eqp-grid">
+          <div class="eqp-chip {{$item.on}}" for="{{eqPGrp === 0 ? eqSubs : eqSubEls}}" tid="i" @click="tapSub($item.t)">
+            <text class="eqp-t">{{$item.t}}</text>
+          </div>
+        </div>
+        <div class="eqp-done" @click="closeSubPick"><text class="eqp-done-t">完成</text></div>
+      </div>
+
+      <div class="eels" if="{{eqElPick}}">
+        <div class="eel {{$item.on}}" for="{{eqElChips}}" tid="i" @click="setEqEl($item.t)">
+          <text class="eel-t">{{$item.t}}</text>
+        </div>
+      </div>
+
+      <div class="eqfilter" if="{{eqFilter}}" @click="clearEqFilter">
+        <text class="eqfilter-t">只看含 {{eqFilter}} 的 · 点这里取消</text>
+      </div>
+
+      <div class="eqcards" style="height: {{eqCardsH}}px; min-height: {{eqCardsH}}px">
+        <div class="eqcard" for="{{eqList}}" tid="i">
+          <text class="eq-text">{{$item.txt}}</text>
+          <text class="eq-meta">{{$item.meta}}</text>
+        </div>
+        <text class="eq-empty" if="{{eqList.length == 0}}">这里没有匹配的方程式</text>
+      </div>
+
+      <div class="pager">
+        <div class="pbtn" @click="eqPrev"><text class="pbtn-t">‹ 上一页</text></div>
+        <text class="pinfo">{{eqText}}</text>
+        <div class="pbtn" @click="eqNext"><text class="pbtn-t">下一页 ›</text></div>
+      </div>
+    </div>
 
     <!-- 摩尔质量 -->
     <div class="mcard" if="{{mode=='mass'}}">
@@ -108,7 +173,15 @@
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
 import { elements } from '../../common/data/elements.js'
+import { EQUATION_CATS } from '../../common/data/equations.js'
 import { molarMass, fmtMass, countsText, CAT_NAMES, blockOf } from '../../common/core/chem.js'
+
+// 方程式查询用的常见元素（按中学常见程度排，够用就好）
+const EQ_ELEMENTS = ['H', 'O', 'C', 'Na', 'Fe', 'Cu', 'Ca', 'Zn', 'Cl', 'S', 'Al', 'Mg']
+
+// 方程式查询：点选常见物质拼查询（空格分隔，多个则同时包含才算命中）
+const EQ_SUBS = ['NaOH', 'HCl', 'H2SO4', 'CuSO4', 'Na2CO3', 'CaCO3',
+  'BaCl2', 'AgNO3', 'Fe', 'Cu', 'CO2', 'H2O']
 
 const KEY_ROWS = [
   ['H', 'C', 'N', 'O', 'Na', 'Cl'],
@@ -146,6 +219,22 @@ export default {
     selCls: 'd-nonmetal',
     selCat: CAT_NAMES.nonmetal,
     selPos: '第 1 周期 · 第 1 族',
+    eqCat: -1,
+    eqPage: 0,
+    eqPerPage: 5,
+    eqElPick: false,
+    eqElChips: [],
+    eqCardsH: 265,
+    eqList: [],
+    eqChips: [],
+    eqText: '',
+    eqFilter: '',
+    eqQ: '',
+    eqPickOn: false,
+    eqSubs: [],
+    eqSubEls: [],
+    eqPGrp: 0,
+
     pickMode: false,
     formula: '',
     mmMass: '',
@@ -159,6 +248,8 @@ export default {
     this.keyFont = this.fs === 0 ? 15 : this.fs === 2 ? 20 : 17
     this.buildKeys()
     this.buildCards()
+    this.buildEqChips()
+    if (this.mode === 'eq') this.buildEq()
   },
 
   buildCards() {
@@ -238,11 +329,192 @@ export default {
     this.buildCards()
   },
 
+  buildEqChips() {
+    const q = !!this.eqQ
+    const arr = [{ i: -1, t: '全部', on: (!q && this.eqCat < 0) ? 'eqchip-on' : '' }]
+    for (let i = 0; i < EQUATION_CATS.length; i++) {
+      arr.push({ i: i, t: EQUATION_CATS[i].name.slice(0, 2), on: (!q && this.eqCat === i) ? 'eqchip-on' : '' })
+    }
+    arr.push({ i: -2, t: '查物质', on: this.eqPickOn ? 'eqchip-on' : '' })
+    this.eqChips = arr
+    this.eqElChips = EQ_ELEMENTS.map(t => ({ t: t, on: this.eqFilter === t ? 'eel-on' : '' }))
+    const has = t => (' ' + this.eqQ + ' ').indexOf(' ' + t + ' ') >= 0
+    this.eqSubs = EQ_SUBS.map(t => ({ t: t, on: has(t) ? 'eqp-chip-on' : '' }))
+    this.eqSubEls = EQ_ELEMENTS.map(t => ({ t: t, on: has(t) ? 'eqp-chip-on' : '' }))
+  },
+
+  /** 点「按元素」：展开/收起元素条 */
+  toggleEqEl() {
+    appGlobal.tap()
+    this.eqPickOn = false
+    this.eqElPick = !this.eqElPick
+    if (!this.eqElPick) this.eqFilter = ''
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  /** 点某个元素：只看含它的方程式；再点一次取消 */
+  setEqEl(sym) {
+    appGlobal.tap()
+    this.eqFilter = this.eqFilter === sym ? '' : sym
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  /** 展开/收起「查物质」面板 */
+  toggleSubPick() {
+    appGlobal.tap()
+    this.eqPickOn = !this.eqPickOn
+    if (this.eqPickOn) this.eqElPick = false
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  setPGrp(g) {
+    appGlobal.tap()
+    this.eqPGrp = g
+  },
+
+  closeSubPick() {
+    appGlobal.tap()
+    this.eqPickOn = false
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  /** 点一个物质：没选中就加上，已选中就删掉 */
+  tapSub(t) {
+    appGlobal.tap()
+    const toks = this.eqQ ? this.eqQ.split(' ').filter(Boolean) : []
+    const i = toks.indexOf(t)
+    if (i >= 0) toks.splice(i, 1)
+    else toks.push(t)
+    this.eqQ = toks.join(' ')
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  /** 退掉最后选的一个物质 */
+  qPop() {
+    appGlobal.tap()
+    const toks = this.eqQ ? this.eqQ.split(' ').filter(Boolean) : []
+    toks.pop()
+    this.eqQ = toks.join(' ')
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  qClear() {
+    appGlobal.tap()
+    this.eqQ = ''
+    this.eqPickOn = false
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  /** 当前筛选后的方程式的总数（分类 + 元素 + 物质查询，全部是 AND） */
+  eqPool() {
+    const all = [].concat.apply([], EQUATION_CATS.map(c => c.list))
+    const toks = this.eqQ ? this.eqQ.split(' ').filter(Boolean) : []
+    let out = all
+    if (!toks.length && this.eqCat >= 0) out = EQUATION_CATS[this.eqCat].list
+    if (toks.length) {
+      out = out.filter(it => {
+        for (let i = 0; i < toks.length; i++) {
+          if (it.e.indexOf(toks[i]) < 0) return false
+        }
+        return true
+      })
+    }
+    if (this.eqFilter) {
+      const f = this.eqFilter
+      out = out.filter(it => it.e.indexOf(f) >= 0)
+    }
+    return out
+  },
+
+  /** 上方查/分类条占位后，按剩余高度决定一页放几条 */
+  eqPerNow() {
+    const bar = 34
+    const chips = this.eqPickOn ? 0 : 74
+    const panel = this.eqPickOn ? 228 : 0
+    const eels = (!this.eqPickOn && this.eqElPick) ? 72 : 0
+    const filt = this.eqFilter ? 26 : 0
+    const avail = 438 - bar - chips - panel - eels - filt - 44
+    return Math.max(2, Math.min(5, Math.floor(avail / 53)))
+  },
+
+  buildEq() {
+    const pool = this.eqPool()
+    const per = this.eqPerNow()
+    this.eqCardsH = per * 53
+    const pages = Math.max(1, Math.ceil(pool.length / per))
+    if (this.eqPage < 0) this.eqPage = 0
+    if (this.eqPage >= pages) this.eqPage = pages - 1
+    const start = this.eqPage * per
+    const end = Math.min(start + per, pool.length)
+    this.eqList = pool.slice(start, end).map(it => ({
+      txt: it.e,
+      meta: it.p === '无反应' ? '这两种物质不反应' : ('生成物：' + it.p)
+    }))
+    this.eqText = pool.length ? ((start + 1) + '-' + end + ' / ' + pool.length) : '0 条'
+  },
+
+  setEqCat(i) {
+    if (i === -2) { this.toggleSubPick(); return }
+    appGlobal.tap()
+    this.eqCat = i
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  eqPrev() {
+    appGlobal.tap()
+    if (this.eqPage > 0) {
+      this.eqPage--
+      this.buildEq()
+    }
+  },
+
+  eqNext() {
+    appGlobal.tap()
+    const pages = Math.max(1, Math.ceil(this.eqPool().length / this.eqPerNow()))
+    if (this.eqPage < pages - 1) {
+      this.eqPage++
+      this.buildEq()
+    }
+  },
+
+  /** 元素详情页跳过来：全部分类里筛含该元素符号的方程式 */
+  eqOfElement(sym) {
+    appGlobal.tap()
+    this.mode = 'eq'
+    this.eqCat = -1
+    this.eqFilter = sym
+    this.eqPage = 0
+    this.buildEqChips()
+    this.buildEq()
+  },
+
+  clearEqFilter() {
+    appGlobal.tap()
+    this.eqFilter = ''
+    this.eqPage = 0
+    this.buildEq()
+  },
+
   setMode(m) {
     appGlobal.tap()
     this.pickMode = false
     this.mode = m
     if (m === 'table') this.buildCards()
+    if (m === 'eq') this.buildEq()
   },
 
   pick(n) {
@@ -346,7 +618,7 @@ export default {
   .hd { position: absolute; left: 0; top: 0; width: 432px; height: 40px; }
   .back {
     position: absolute; left: 10px; top: 2px; width: 64px; height: 36px;
-    line-height: 36px; font-size: 26px; color: #7aa7ff; text-align: center;
+    line-height: 36px; font-size: 26px; color: #0972f0; text-align: center;
   }
   .title {
     position: absolute; left: 100px; top: 4px; width: 232px; height: 34px;
@@ -356,60 +628,147 @@ export default {
     position: absolute; left: 24px; top: 42px; width: 384px; height: 34px; flex-direction: row;
   }
   .tab {
-    width: 184px; height: 34px; margin-left: 4px; margin-right: 4px;
-    border-radius: 17px; align-items: center; justify-content: center;
+    width: 120px; min-width: 120px; height: 34px; margin-left: 4px; margin-right: 4px;
+    border-radius: 16px; align-items: center; justify-content: center;
   }
-  .tab-on { background-color: #2f6fed; }
-  .tab-off { background-color: #1c1c1e; }
-  .tab-t { font-size: 16px; color: #ffffff; text-align: center; }
+  .tab-on { background-color: #0972f0; }
+  .tab-off { background-color: #1a1b1b; }
+  .tab-t { font-size: 14px; color: #ffffff; text-align: center; }
 
   .elist { position: relative; width: 432px; min-width: 432px; height: 438px; min-height: 438px; margin-top: 76px; flex-shrink: 0; flex-direction: column; }
   .pchips { position: relative; width: 404px; min-width: 404px; height: 28px; min-height: 28px; margin-left: 14px; margin-top: 2px; flex-direction: row; align-items: center; flex-shrink: 0; }
-  .pclabel { width: 40px; height: 28px; line-height: 28px; font-size: 12px; color: #6b7078; }
+  .pclabel { width: 40px; height: 28px; line-height: 28px; font-size: 12px; color: #808080; }
   .pchip {
-    width: 44px; height: 28px; min-width: 44px; min-height: 28px; flex-shrink: 0; margin-left: 2px; margin-right: 2px; border-radius: 14px;
-    background-color: #1c1c1e; align-items: center; justify-content: center;
+    width: 44px; height: 28px; min-width: 44px; min-height: 28px; flex-shrink: 0; margin-left: 2px; margin-right: 2px; border-radius: 12px;
+    background-color: #1a1b1b; align-items: center; justify-content: center;
   }
-  .pchip-t { font-size: 14px; color: #d8d8d8; text-align: center; }
+  .pchip-t { font-size: 14px; color: #ffffff; text-align: center; }
 
   .ecards { width: 408px; min-width: 408px; margin-left: 12px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-shrink: 0; }
   .ecard {
     position: relative; margin: 4px; border-radius: 16px; flex-shrink: 0;
     flex-direction: column; align-items: center; justify-content: center;
   }
-  .e-num { width: 100%; color: #d8d8d8; text-align: center; }
+  .e-num { width: 100%; color: #ffffff; text-align: center; }
   .e-sym { width: 100%; color: #ffffff; text-align: center; font-weight: bold; }
   .e-name { width: 100%; color: #ffffff; text-align: center; }
-  .e-info { width: 100%; color: #e8e8e8; text-align: center; }
+  .e-info { width: 100%; color: #ffffff; text-align: center; }
 
   /* 颜色规律：s 区暖棕、p 区绿、d 区蓝、f 区红 */
   .blk-s { background-color: #5a4326; }
   .blk-p { background-color: #234a32; }
   .blk-d { background-color: #263d4d; }
   .blk-f { background-color: #4d2838; }
-  .blk-unknown { background-color: #333333; }
+  .blk-unknown { background-color: #3c3c3c; }
+
+  .eqwrap {
+    position: relative; width: 432px; min-width: 432px; height: 438px; min-height: 438px;
+    margin-top: 76px; flex-shrink: 0; flex-direction: column;
+  }
+  .eqq {
+    position: relative; width: 408px; min-width: 408px; height: 34px; min-height: 34px;
+    margin-left: 12px; margin-bottom: 4px; border-radius: 16px; background-color: #1a1b1b;
+    flex-direction: row; align-items: center; flex-shrink: 0; overflow: hidden;
+  }
+  .eqq-l { width: 224px; min-width: 224px; height: 34px; min-height: 34px; flex-direction: row; align-items: center; padding-left: 14px; }
+  .eqq-t { font-size: 13px; color: #d8dde8; }
+  .eqq-r {
+    width: 68px; min-width: 68px; height: 28px; min-height: 28px; margin-left: 4px;
+    border-radius: 12px; background-color: #2c2c2c; align-items: center; justify-content: center;
+  }
+  .eqq-c { font-size: 13px; color: #d8dde8; text-align: center; }
+
+  .eqpanel {
+    position: relative; width: 408px; min-width: 408px; height: 228px; min-height: 228px;
+    margin-left: 12px; margin-bottom: 4px; flex-direction: column; flex-shrink: 0;
+  }
+  .eqp-tabs { width: 408px; min-width: 408px; height: 34px; min-height: 34px; flex-direction: row; align-items: center; }
+  .eqp-tab {
+    width: 196px; min-width: 196px; height: 32px; min-height: 32px; margin-right: 8px;
+    border-radius: 16px; background-color: #171a20; align-items: center; justify-content: center;
+  }
+  .eqp-tab-on { background-color: #2c2c2c; }
+  .eqp-tab-t { font-size: 15px; color: #ffffff; text-align: center; }
+  .eqp-grid {
+    width: 408px; min-width: 408px; height: 158px; min-height: 158px; margin-top: 2px;
+    flex-direction: row; align-items: center; flex-wrap: wrap;
+  }
+  .eqp-chip {
+    width: 92px; min-width: 92px; height: 46px; min-height: 46px; margin: 2px;
+    border-radius: 23px; background-color: #171a20; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .eqp-chip-on { background-color: #0972f0; }
+  .eqp-t { font-size: 16px; color: #ffffff; text-align: center; }
+  .eqp-done {
+    width: 408px; min-width: 408px; height: 32px; min-height: 32px;
+    border-radius: 16px; background-color: #1c6b4e; align-items: center; justify-content: center;
+  }
+  .eqp-done-t { font-size: 14px; color: #ffffff; text-align: center; }
+
+  .echips {
+    position: relative; width: 408px; min-width: 408px; height: 74px; min-height: 74px;
+    margin-left: 12px; flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: wrap;
+  }
+  .eqchip {
+    width: 76px; min-width: 76px; height: 31px; min-height: 31px; flex-shrink: 0;
+    margin: 2px 2px; border-radius: 16px; background-color: #1a1b1b;
+    align-items: center; justify-content: center;
+  }
+  .eqchip-on { background-color: #0972f0; }
+  .eqchip-t { font-size: 13px; color: #ffffff; text-align: center; }
+  .eels {
+    position: relative; width: 408px; min-width: 408px; height: 72px; min-height: 72px;
+    margin-left: 12px; flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: wrap;
+  }
+  .eel {
+    width: 64px; min-width: 64px; height: 32px; min-height: 32px; flex-shrink: 0;
+    margin: 2px 2px; border-radius: 16px; background-color: #171a20;
+    align-items: center; justify-content: center;
+  }
+  .eel-on { background-color: #1c6b4e; }
+  .eel-t { font-size: 14px; color: #ffffff; text-align: center; }
+
+  .eqfilter {
+    position: relative; width: 408px; min-width: 408px; height: 26px; min-height: 26px;
+    margin-left: 12px; border-radius: 12px; background-color: #241d33; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .eqfilter-t { font-size: 12px; color: #cdbcf0; text-align: center; }
+  .eqcards {
+    position: relative; width: 408px; min-width: 408px;
+    margin-left: 12px; flex-direction: column; flex-shrink: 0;
+  }
+  .eqcard {
+    width: 408px; min-width: 408px; height: 50px; min-height: 50px; margin-top: 3px;
+    border-radius: 12px; background-color: #14161b; flex-direction: column;
+    justify-content: center; padding-left: 10px; padding-right: 8px; flex-shrink: 0;
+  }
+  .eq-text { width: 390px; font-size: 12px; line-height: 16px; color: #ffffff; }
+  .eq-meta { width: 390px; font-size: 10px; line-height: 13px; color: #7b8494; }
+  .eq-empty { width: 408px; height: 40px; line-height: 40px; font-size: 13px; color: #7b8494; text-align: center; }
 
   .pager {
     position: relative; width: 404px; min-width: 404px; height: 40px; min-height: 40px;
     margin-left: 14px; flex-direction: row; align-items: center; flex-shrink: 0;
   }
   .pbtn {
-    width: 104px; height: 36px; min-width: 104px; min-height: 36px; flex-shrink: 0; border-radius: 18px; background-color: #1c1c1e;
+    width: 104px; height: 36px; min-width: 104px; min-height: 36px; flex-shrink: 0; border-radius: 16px; background-color: #1a1b1b;
     align-items: center; justify-content: center;
   }
-  .pbtn-t { font-size: 14px; color: #d8d8d8; text-align: center; }
-  .pinfo { flex: 1; height: 20px; line-height: 20px; font-size: 13px; color: #6b7078; text-align: center; }
+  .pbtn-t { font-size: 14px; color: #ffffff; text-align: center; }
+  .pinfo { flex: 1; height: 20px; line-height: 20px; font-size: 13px; color: #808080; text-align: center; }
 
   .dscroll { position: absolute; left: 0; top: 44px; width: 432px; height: 470px; flex-direction: column; }
   .dhead {
     width: 404px; height: 132px; margin-left: 14px; margin-top: 8px;
-    border-radius: 22px; background-color: #141414; flex-direction: row; align-items: center;
+    border-radius: 22px; background-color: #000000; flex-direction: row; align-items: center;
   }
   .dsym { width: 122px; height: 120px; line-height: 120px; font-size: 72px; text-align: center; }
   .dmeta { flex: 1; flex-direction: column; padding-right: 14px; }
   .dname { width: 100%; height: 42px; line-height: 42px; font-size: 30px; color: #ffffff; }
-  .dnum { width: 100%; height: 24px; line-height: 24px; font-size: 15px; color: #8e8e93; }
-  .dcat { width: 100%; height: 24px; line-height: 24px; font-size: 15px; color: #8e8e93; }
+  .dnum { width: 100%; height: 24px; line-height: 24px; font-size: 15px; color: #9a9a9a; }
+  .dcat { width: 100%; height: 24px; line-height: 24px; font-size: 15px; color: #9a9a9a; }
 
   .d-fs0 .dsym { font-size: 60px; }
   .d-fs1 .dsym { font-size: 72px; }
@@ -441,7 +800,7 @@ export default {
   .d-transition { color: #82b1ff; }
   .d-post { color: #b0bec5; }
   .d-metalloid { color: #a5d6a7; }
-  .d-nonmetal { color: #69f0ae; }
+  .d-nonmetal { color: #2ed49a; }
   .d-halogen { color: #b388ff; }
   .d-noble { color: #ea80fc; }
   .d-lanthanide { color: #ffab91; }
@@ -449,43 +808,45 @@ export default {
   .d-unknown { color: #cfd8dc; }
 
   .dinfo {
-    width: 404px; margin-left: 14px; margin-top: 10px; border-radius: 18px;
-    background-color: #1c1c1e; flex-direction: column;
+    width: 404px; margin-left: 14px; margin-top: 10px; border-radius: 16px;
+    background-color: #1a1b1b; flex-direction: column;
   }
   .di { width: 404px; height: 38px; flex-direction: row; align-items: center; padding-left: 16px; padding-right: 16px; }
-  .dil { width: 150px; height: 26px; line-height: 26px; font-size: 15px; color: #8e8e93; }
+  .dil { width: 150px; height: 26px; line-height: 26px; font-size: 15px; color: #9a9a9a; }
   .div { flex: 1; height: 26px; line-height: 26px; font-size: 16px; color: #ffffff; text-align: right; }
 
-  .dh { width: 372px; height: 24px; line-height: 24px; margin-left: 20px; margin-top: 16px; font-size: 18px; color: #8e8e93; }
+  .dh { width: 372px; height: 24px; line-height: 24px; margin-left: 20px; margin-top: 16px; font-size: 18px; color: #9a9a9a; }
   .dprop { width: 372px; margin-left: 20px; margin-top: 4px; font-size: 19px; line-height: 29px; color: #ffffff; }
-  .deq { width: 372px; margin-left: 20px; margin-top: 5px; font-size: 17px; line-height: 26px; color: #d8d8d8; }
+  .deq { width: 372px; margin-left: 20px; margin-top: 5px; font-size: 17px; line-height: 26px; color: #ffffff; }
   .dbtn {
     width: 200px; height: 44px; margin-left: 116px; margin-top: 16px; border-radius: 22px;
-    background-color: #2f6fed; align-items: center; justify-content: center;
+    background-color: #0972f0; align-items: center; justify-content: center;
   }
+  .dbtn2 { width: 260px; margin-left: 86px; background-color: #1f2a44; }
+  .dbtn2 .dbt { color: #cfe0ff; }
   .dbt { font-size: 17px; color: #ffffff; text-align: center; }
   .dend { width: 432px; height: 20px; }
 
   .mcard {
     position: absolute; left: 12px; top: 82px; width: 408px; height: 86px;
-    background-color: #141414; border-radius: 22px;
+    background-color: #000000; border-radius: 22px;
   }
   .m-label {
     position: absolute; left: 16px; top: 6px; width: 120px; height: 18px;
-    line-height: 18px; font-size: 12px; color: #8e8e93;
+    line-height: 18px; font-size: 12px; color: #9a9a9a;
   }
   .m-formula {
     position: absolute; left: 16px; top: 22px; width: 300px; height: 36px;
-    line-height: 36px; font-size: 22px; color: #6b7078;
+    line-height: 36px; font-size: 22px; color: #808080;
   }
   .m-formula-on { color: #ffffff; }
   .m-hint {
     position: absolute; left: 16px; top: 63px; width: 300px; height: 16px;
-    line-height: 16px; font-size: 10px; color: #6b7078;
+    line-height: 16px; font-size: 10px; color: #808080;
   }
   .pick {
     position: absolute; left: 334px; top: 8px; width: 64px; height: 28px;
-    border-radius: 14px; background-color: #263d4d; align-items: center; justify-content: center;
+    border-radius: 12px; background-color: #263d4d; align-items: center; justify-content: center;
   }
   .pick-t { font-size: 12px; color: #82b1ff; text-align: center; }
 
@@ -495,11 +856,11 @@ export default {
   }
   .m-mass {
     position: absolute; left: 16px; top: 8px; width: 376px; height: 34px;
-    line-height: 34px; font-size: 24px; color: #69f0ae;
+    line-height: 34px; font-size: 24px; color: #2ed49a;
   }
   .m-break {
     position: absolute; left: 16px; top: 44px; width: 376px; height: 20px;
-    line-height: 20px; font-size: 12px; color: #8e8e93;
+    line-height: 20px; font-size: 12px; color: #9a9a9a;
   }
   .m-err {
     position: absolute; left: 16px; top: 28px; width: 376px; height: 30px;
@@ -507,23 +868,23 @@ export default {
   }
   .m-empty {
     position: absolute; left: 16px; top: 30px; width: 376px; height: 26px;
-    line-height: 26px; font-size: 13px; color: #6b7078;
+    line-height: 26px; font-size: 13px; color: #808080;
   }
 
   .keys { position: relative; width: 432px; min-width: 432px; height: 246px; min-height: 246px; margin-top: 268px; flex-shrink: 0; flex-direction: column; }
   .kgrid { width: 408px; min-width: 408px; height: 210px; min-height: 210px; margin-left: 12px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-shrink: 0; }
   .ck {
-    position: relative; width: 62px; height: 36px; min-width: 62px; min-height: 36px; margin: 3px; flex-shrink: 0; border-radius: 10px;
-    background-color: #242424; align-items: center; justify-content: center;
+    position: relative; width: 62px; height: 36px; min-width: 62px; min-height: 36px; margin: 3px; flex-shrink: 0; border-radius: 12px;
+    background-color: #2c2c2c; align-items: center; justify-content: center;
   }
   .ck-t { font-size: 17px; color: #ffffff; text-align: center; width: 62px; min-width: 62px; height: 36px; min-height: 36px; line-height: 36px; }
   .kacts { width: 408px; min-width: 408px; height: 36px; min-height: 36px; margin-left: 12px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .act {
-    position: relative; width: 92px; height: 36px; min-width: 92px; min-height: 36px; margin: 0; flex-shrink: 0; border-radius: 10px;
-    background-color: #2f6fed; align-items: center; justify-content: center;
+    position: relative; width: 92px; height: 36px; min-width: 92px; min-height: 36px; margin: 0; flex-shrink: 0; border-radius: 12px;
+    background-color: #0972f0; align-items: center; justify-content: center;
   }
-  .act-dim { background-color: #333333; }
-  .act-calc { background-color: #2f7d33; }
+  .act-dim { background-color: #3c3c3c; }
+  .act-calc { background-color: #1c6b4e; }
   .act-t { font-size: 16px; color: #ffffff; text-align: center; width: 92px; line-height: 36px; }
 
   /* 字号设置也覆盖摩尔质量页 */

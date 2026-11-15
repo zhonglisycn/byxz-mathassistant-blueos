@@ -76,6 +76,84 @@ test('无电源 / 电源短路', () => {
   assert.equal(short.type, '短路')
 })
 
+function e2(a, b, type, over = {}) {
+  return Object.assign({ a: Math.min(a, b), b: Math.max(a, b), type: type, on: true, v: null, rev: false, blown: false }, over)
+}
+
+test('混联：电阻串联 + 两灯并联', () => {
+  const edges = [
+    e2(0, 4, 'battery'), e2(0, 1, 'resistor'),
+    e2(1, 2, 'lamp'), e2(1, 5, 'wire'), e2(5, 6, 'lamp'), e2(2, 6, 'wire'),
+    e2(2, 3, 'wire'), e2(3, 7, 'wire'), e2(7, 11, 'wire'), e2(11, 15, 'wire'),
+    e2(15, 14, 'wire'), e2(14, 13, 'wire'), e2(13, 12, 'wire'), e2(12, 8, 'wire'), e2(8, 4, 'wire'),
+  ]
+  const r = C.analyzeCircuit(edges)
+  assert.equal(r.type, '混联')
+  assert.equal(r.powered, true)
+  near(r.readings['1-2'].current, r.readings['5-6'].current, 1e-9)
+})
+
+test('保险丝：超过额定电流报熔断，置位后断路', () => {
+  const edges = [
+    e2(0, 1, 'battery'), e2(1, 2, 'fuse', { v: 0.1 }), e2(2, 3, 'lamp'), e2(3, 0, 'wire'),
+  ]
+  const r = C.analyzeCircuit(edges)
+  assert.equal(r.blown.length, 1)
+  assert.equal(r.blown[0], 1)
+  edges[1].blown = true
+  const r2 = C.analyzeCircuit(edges)
+  assert.equal(r2.powered, false)
+  assert.equal(r2.type, '断路')
+})
+
+test('反接：极性翻转仍然导通，电流大小不变', () => {
+  const edges = [e2(0, 1, 'battery', { rev: true }), e2(1, 5, 'lamp'), e2(5, 4, 'wire'), e2(4, 0, 'wire')]
+  const r = C.analyzeCircuit(edges)
+  assert.equal(r.powered, true)
+  near(Math.abs(r.current), 0.6)
+})
+
+test('电压表并联：读数等于被测电压', () => {
+  const edges = [
+    e2(0, 1, 'battery'), e2(1, 2, 'lamp'), e2(2, 3, 'wire'), e2(3, 0, 'wire'),
+    e2(1, 5, 'wire'), e2(2, 6, 'wire'), e2(5, 6, 'voltmeter'),
+  ]
+  const r = C.analyzeCircuit(edges)
+  near(Math.abs(r.readings['5-6'].voltage), 6, 1e-6)
+  near(Math.abs(r.current), 0.6)
+})
+
+test('电容断路 / 电感短路', () => {
+  const cap = C.analyzeCircuit([e2(0, 1, 'battery'), e2(1, 5, 'capacitor'), e2(5, 4, 'wire'), e2(4, 0, 'wire')])
+  assert.equal(cap.powered, false)
+  const ind = C.analyzeCircuit([e2(0, 1, 'battery'), e2(1, 5, 'inductor'), e2(5, 4, 'wire'), e2(4, 0, 'wire')])
+  assert.equal(ind.status, 'short')
+})
+
+test('并联电池：两节同向电池并联仍导通', () => {
+  const edges = [
+    e2(0, 1, 'battery'), e2(4, 5, 'battery'), e2(1, 5, 'wire'), e2(0, 4, 'wire'),
+    e2(4, 8, 'wire'), e2(8, 9, 'lamp'), e2(9, 5, 'wire'),
+  ]
+  const r = C.analyzeCircuit(edges)
+  assert.equal(r.powered, true)
+  assert.equal(r.type, '并联')
+})
+
+
+test('7×7 网格：节点 id 超过 15 也能求解（半步网格回归）', () => {
+  // 旧实现把 junction 写死成 n0..n15，网格扩到 7×7 后 n20 这类端子不存在 → invalid
+  const edges = [
+    e2(0, 14, 'battery'), e2(14, 28, 'switch'), e2(28, 42, 'wire'),
+    e2(42, 44, 'lamp'), e2(44, 30, 'wire'), e2(30, 16, 'wire'),
+    e2(16, 2, 'wire'), e2(2, 0, 'wire'),
+  ]
+  const r = C.analyzeCircuit(edges)
+  assert.notEqual(r.status, 'invalid')
+  assert.equal(r.type, '串联')
+  near(r.current, 0.6)
+})
+
 const failed = results.filter(r => !r.ok)
 for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '  -> ' + r.msg))
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')

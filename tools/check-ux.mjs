@@ -57,6 +57,37 @@ for (const file of files) {
   if (!tpl && !isApp) report(file, '没有 <template>')
   if (!js) report(file, '没有 <script>')
 
+  // ---- 模板结构：<div> 必须配对、<text> 必须闭合 ----
+  // 多一个或少一个 </div> 都会让编译器产出"没有 type"的节点，
+  // 真机/模拟器表现就是 `parseDomElement parse json error: no type`。
+  if (tpl) {
+    // div / scroll / text 一起做标签栈检查：只查 div 会漏掉
+    // "本该闭合 div 却闭合了 scroll" 这种错位（会整页降级成 styleObjectId 存根）
+    const stack = []
+    const lines = tpl.split('\n')
+    for (let i = 0; i < lines.length; i++) {
+      const tagRe = /<(\/?)(div|scroll|text)\b[^>]*?(\/?)>/g
+      let m2
+      while ((m2 = tagRe.exec(lines[i]))) {
+        const closing = m2[1] === '/'
+        const selfClosed = m2[3] === '/'
+        const tag = m2[2]
+        if (selfClosed) continue
+        if (closing) {
+          if (!stack.length) report(file, '多余的 </' + tag + '>（模板第 ' + (i + 1) + ' 行）')
+          else if (stack[stack.length - 1].tag !== tag) {
+            report(file, '</' + tag + '> 与 <' + stack[stack.length - 1].tag + '>（第 ' + stack[stack.length - 1].line + ' 行）错位（模板第 ' + (i + 1) + ' 行）')
+            stack.pop()
+          } else stack.pop()
+        } else stack.push({ tag: tag, line: i + 1 })
+      }
+    }
+    for (const s of stack) report(file, '未闭合的 <' + s.tag + '>（模板第 ' + s.line + ' 行）')
+    const ot = (tpl.match(/<text\b/g) || []).length
+    const ct = (tpl.match(/<\/text>/g) || []).length
+    if (ot !== ct) report(file, '<text> 不配平：开 ' + ot + ' / 闭 ' + ct)
+  }
+
   // ---- 脚本里定义的东西 ----
   const dataKeys = new Set()
   const methods = new Set()
@@ -142,6 +173,8 @@ for (const file of files) {
     seenExpr.add(e)
     // 去掉字符串字面量
     e = e.replace(/'[^']*'/g, "''").replace(/"[^"]*"/g, '""')
+    // 属性访问只留头：$item.e → $item，避免单字母字段（e/d/x）被当成独立标识符误报
+    e = e.replace(/([A-Za-z_$][\w$]*)(\.[A-Za-z_$][\w$]*)+/g, '$1')
     // 取所有标识符
     const ids = e.match(/[A-Za-z_$][\w$]*/g) || []
     for (const id of ids) {

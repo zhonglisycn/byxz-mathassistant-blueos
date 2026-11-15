@@ -27,3 +27,10 @@ yarn-error.log*
 .preview.json
 # 测试运行器产生的临时目录
 .ct-*/
+
+# 本地测试/预览临时目录（run-tests.sh 与 mock 管线生成）
+.ct-*/
+.plotmock/
+
+# 预览脚本用的临时产物
+tools/_*.mjs

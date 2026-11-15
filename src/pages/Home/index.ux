@@ -26,6 +26,14 @@
         <text class="row-go t-icon">›</text>
       </div>
 
+      <div class="row" @click="goMathlab">
+        <div class="row-main">
+          <text class="row-title" style="font-size: 31px">数学求解</text>
+          <text class="row-sub" style="font-size: 23px">求值 · 展开 · 因式 · 求导 · 极限</text>
+        </div>
+        <text class="row-go t-icon">›</text>
+      </div>
+
       <div class="row" @click="goEq">
         <div class="row-main">
           <text class="row-title" style="font-size: 31px">方程求解</text>
@@ -38,6 +46,14 @@
         <div class="row-main">
           <text class="row-title" style="font-size: 31px">函数图像</text>
           <text class="row-sub" style="font-size: 23px">常用函数 · 值表 · 求导</text>
+        </div>
+        <text class="row-go t-icon">›</text>
+      </div>
+
+      <div class="row" @click="goFit">
+        <div class="row-main">
+          <text class="row-title" style="font-size: 31px">根据点求函数</text>
+          <text class="row-sub" style="font-size: 23px">最小二乘 · 一次/二次/指数/幂</text>
         </div>
         <text class="row-go t-icon">›</text>
       </div>
@@ -101,7 +117,9 @@ export default {
 
   goCalc() { appGlobal.tap(); router.push({ uri: 'pages/Calc' }) },
   goEq() { appGlobal.tap(); router.push({ uri: 'pages/Eq' }) },
+  goMathlab() { appGlobal.tap(); router.push({ uri: 'pages/Mathlab' }) },
   goPlot() { appGlobal.tap(); router.push({ uri: 'pages/Plot' }) },
+  goFit() { appGlobal.tap(); router.push({ uri: 'pages/Fit' }) },
   goChem() { appGlobal.tap(); router.push({ uri: 'pages/Chemistry' }) },
   goPhys() { appGlobal.tap(); router.push({ uri: 'pages/Physics' }) },
   goBio() { appGlobal.tap(); router.push({ uri: 'pages/Biology' }) },

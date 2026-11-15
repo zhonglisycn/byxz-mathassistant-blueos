@@ -39,6 +39,7 @@ const FUNCS = {
   sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1,
   sinh: 1, cosh: 1, tanh: 1,
   sqrt: 1, root: 2, abs: 1, ln: 1, log: 1, log2: 1, exp: 1,
+  cot: 1, sec: 1, csc: 1, mod: 2,
   floor: 1, ceil: 1, round: 1, max: 2, min: 2
 }
 
@@ -70,7 +71,7 @@ function tokenize(src) {
       const name = s.slice(i, j).toLowerCase()
       if (name === 'pi') out.push({ t: 'num', v: PI })
       else if (name === 'e') out.push({ t: 'num', v: E })
-      else if (name === 'x') out.push({ t: 'var', v: 'x' })
+      else if (name.length === 1 && 'xyzuvw'.indexOf(name) >= 0) out.push({ t: 'var', v: name })
       else if (name === 'i') out.push({ t: 'imag', v: 'i' })
       else if (FUNCS[name]) out.push({ t: 'func', v: name })
       else throw new Error('不认识的符号：' + name)
@@ -95,6 +96,7 @@ function tokenize(src) {
     if (c === '*' && s[i + 1] === '*') { out.push({ t: 'op', v: '^' }); i += 2; continue }
     if ('+-*/^%'.indexOf(c) >= 0) { out.push({ t: 'op', v: c }); i++; continue }
     if (c === '!') { out.push({ t: 'suf', v: '!' }); i++; continue }
+    if (c === '$') { out.push({ t: 'suf', v: '$' }); i++; continue }
     if (c === '°') { out.push({ t: 'suf', v: '°' }); i++; continue }
     if (c === '²') { out.push({ t: 'suf', v: '2' }); i++; continue }
     if (c === '³') { out.push({ t: 'suf', v: '3' }); i++; continue }
@@ -195,6 +197,7 @@ function parse(tokens) {
       if (k && k.t === 'suf') {
         p++
         if (k.v === '!') node = { t: 'fact', a: node }
+        else if (k.v === '$') node = { t: 'superfact', a: node }
         else if (k.v === '°') node = { t: '*', a: node, b: { t: 'num', v: PI / 180 } }
         else node = { t: '^', a: node, b: { t: 'num', v: parseInt(k.v, 10) } }
         continue
@@ -727,6 +730,29 @@ function callFn(name, args, env) {
       return fromRad(Math.acos(v))
     }
     case 'atan': return fromRad(Math.atan(real1(need1())))
+    case 'cot': {
+      const t = Math.tan(toRad(real1(need1())))
+      if (Math.abs(t) < 1e-12) throw new Error('cot 在该点无定义')
+      return 1 / t
+    }
+    case 'sec': {
+      const c = Math.cos(toRad(real1(need1())))
+      if (Math.abs(c) < 1e-12) throw new Error('sec 在该点无定义')
+      return 1 / c
+    }
+    case 'csc': {
+      const si = Math.sin(toRad(real1(need1())))
+      if (Math.abs(si) < 1e-12) throw new Error('csc 在该点无定义')
+      return 1 / si
+    }
+    case 'mod': {
+      if (args.length !== 2) throw new Error('mod 需要 2 个参数：mod(a, b)')
+      const a = args[0], b = args[1]
+      if (isBig(a) || isBig(b)) return bigMod(a, b)
+      const x = real1(a), y = real1(b)
+      if (y === 0) throw new Error('mod 的除数不能为 0')
+      return x % y
+    }
     case 'sinh': return Math.sinh(real1(need1()))
     case 'cosh': return Math.cosh(real1(need1()))
     case 'tanh': return Math.tanh(real1(need1()))
@@ -781,8 +807,9 @@ function evalNode(node, e, d) {
     case 'num': return node.v
     case 'imag': return { re: 0, im: 1 }
     case 'var':
-      if (typeof e.x !== 'number') throw new Error('算式里有未知的 x')
-      return e.x
+      if (typeof e[node.v] === 'number') return e[node.v]
+      if (node.v === 'x' && typeof e.x !== 'number') throw new Error('算式里有未知的 x')
+      throw new Error('算式里有未知的 ' + node.v)
     case 'neg': {
       const a = evalNode(node.a, e, dd)
       return isBig(a) ? bigNeg(a) : cNeg(noBig(a, '取负'))
@@ -826,6 +853,21 @@ function evalNode(node, e, d) {
       const v = noBig(evalNode(node.a, e, dd), '阶乘')
       if (isC(v)) throw new Error('阶乘不支持复数')
       return factorial(v)
+    }
+    case 'superfact': {
+      const v = noBig(evalNode(node.a, e, dd), '超级阶乘')
+      if (isC(v)) throw new Error('超级阶乘不支持复数')
+      if (!isFinite(v)) throw new Error('超级阶乘的参数太大')
+      const n = Math.floor(v)
+      if (n < 0) throw new Error('超级阶乘只支持非负整数')
+      if (n > LIMITS.factMax) throw new Error('超级阶乘上限 n ≤ ' + LIMITS.factMax)
+      if (n > 60) throw new Error('n$ 在 n > 60 时位数过多，请改用更小的 n')
+      let acc = 1
+      for (let k = 1; k <= n; k++) {
+        const f = bigFromLimbs(limbsFromDigits(factDigits(k)), false)
+        acc = bigMul(acc, f)
+      }
+      return acc
     }
     case 'call': {
       const args = []

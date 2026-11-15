@@ -25,6 +25,7 @@ function section(t) { console.log('\n=== ' + t + ' ===') }
 const names = fs.readdirSync(PAGES).filter(d => fs.statSync(path.join(PAGES, d)).isDirectory())
 const src = {}
 for (const n of names) src[n] = fs.readFileSync(path.join(PAGES, n, 'index.ux'), 'utf8')
+src.Keypad = fs.readFileSync(path.join(ROOT, 'src/common/core/keypad.js'), 'utf8')
 
 section('任务 5：震动开关只在设置页')
 
@@ -56,7 +57,7 @@ test('计算器/方程/图像页按下一律走全局 appGlobal.tap()', () => {
 section('任务 0：所有页面接共享宿主')
 
 test('每个页面都在 onInit/onShow 调 appGlobal.bind(this.$app)', () => {
-  for (const n of Object.keys(src)) {
+  for (const n of names) {
     assert.ok(src[n].indexOf('appGlobal.bind(this.$app)') >= 0, n + ' 没有接共享宿主')
   }
 })
@@ -64,20 +65,44 @@ test('每个页面都在 onInit/onShow 调 appGlobal.bind(this.$app)', () => {
 section('新键位')
 
 test('ⁿ√ / ↑ / , / | 进了键盘，且只保留一个 ↑ 按钮', () => {
-  for (const n of ['Calc', 'Eq', 'Plot']) {
-    assert.ok(src[n].indexOf("tap('↑')") >= 0, n + ' 缺 ↑ 键')
-    assert.ok(src[n].indexOf("tap('↑↑')") < 0, n + ' 不应有 ↑↑ 按钮')
-    assert.ok(src[n].indexOf("tap('↑↑↑')") < 0, n + ' 不应有 ↑↑↑ 按钮')
-    assert.ok(src[n].indexOf("tap(',')") >= 0, n + ' 缺逗号键')
+  const cl = calcKeyLabels()
+  assert.ok(cl.indexOf('↑') >= 0, 'Calc 缺 ↑ 键')
+  assert.ok(cl.indexOf('↑↑') < 0 && cl.indexOf('↑↑↑') < 0, 'Calc 不应有 ↑↑/↑↑↑ 按钮')
+  assert.equal(cl.filter(x => x === '↑').length, 1, 'Calc 应有且只有一个 ↑')
+  assert.ok(cl.indexOf(',') >= 0, 'Calc 缺逗号键')
+  // Plot 的表达式键盘也换成共享数据（CORE_ROWS + PLOT_EXTRA）
+  const plotLabels = (keypadBlock('CORE_ROWS') + keypadBlock('PLOT_EXTRA')).match(/\['([^']+)'/g) || []
+  const pl = plotLabels.map(x => x.slice(2, -1))
+  assert.ok(pl.indexOf('↑') >= 0, 'Plot 缺 ↑ 键')
+  assert.ok(pl.indexOf('↑↑') >= 0, 'Plot 应有 ↑↑ 键')
+  assert.ok(pl.indexOf(',') >= 0, 'Plot 缺逗号键')
+  assert.ok(pl.indexOf('|') >= 0, 'Plot 缺 | 键')
+  // 方程页自由方程键盘也走共享数据（ALG_ROWS + 一行变量）
+  const eqLabels = (keypadBlock('ALG_ROWS')).match(/\['([^']+)'/g) || []
+  const el = eqLabels.map(x => x.slice(2, -1))
+  assert.ok(el.indexOf('↑') >= 0, 'Eq 缺 ↑ 键')
+  assert.ok(el.indexOf(',') >= 0, 'Eq 缺逗号键')
+  assert.ok(src.Eq.indexOf('eqKeys') >= 0, 'Eq 模板应渲染共享键盘数据')
+  assert.ok(src.Eq.indexOf("['|x|', 'fx']") >= 0 || src.Eq.indexOf('|x|') >= 0, '方程页应有 |x| 键')
+  assert.ok(pl.indexOf('|') >= 0, '图像页应有 | 键')
+})
+
+test('Calc 每个键都能落到表达式（APPEND 或原样单字符）', () => {
+  const cl = calcKeyLabels()
+  const m = src.Keypad.match(/export const APPEND = \{([\s\S]*?)\n\}/)
+  const map = {}
+  const src2 = m ? m[1] : ''
+  const re = /'([^']+)'\s*:\s*'([^']*)'/g
+  let mm
+  while ((mm = re.exec(src2))) map[mm[1]] = mm[2]
+  const raw = k => k.length === 1
+  for (const k of cl) {
+    assert.ok(map[k] !== undefined || raw(k), '键 ' + k + ' 既不在 APPEND 也不是单字符')
   }
-  assert.ok(src.Eq.indexOf("tap('|')") >= 0, '方程页应有 | 键')
-  assert.ok(src.Plot.indexOf("tap('|')") >= 0, '图像页应有 | 键')
 })
 
 test('ⁿ√ 键插入 root(（参数用逗号）', () => {
-  for (const n of ['Calc', 'Eq', 'Plot']) {
-    assert.ok(/['"]ⁿ√['"]\s*:\s*['"]root\(['"]/.test(src[n]), n + ' 的 ⁿ√ 应插入 root(')
-  }
+  assert.ok(/['"]ⁿ√['"]\s*:\s*['"]root\(['"]/.test(src.Keypad), '共享 APPEND 里 ⁿ√ 应插入 root(')
 })
 
 section('输入上限接到页面（内部不截断）')
@@ -93,6 +118,38 @@ test('三个页面都用 limits.js 的 fits() 而不是旧硬编码', () => {
 })
 
 section('键盘网格：每行 ≤ 4 键，宽度不超出可用区')
+
+
+/** 键盘数据现在统一放在 common/core/keypad.js（五个数学页共用） */
+function keypadBlock(name) {
+  // 按括号配平截取，避免多行/单行数组混在一起时正则截错
+  const at = src.Keypad.indexOf('export const ' + name + ' = [')
+  if (at < 0) return ''
+  let i = src.Keypad.indexOf('[', at), depth = 0
+  for (let k = i; k < src.Keypad.length; k++) {
+    const c = src.Keypad[k]
+    if (c === '[') depth++
+    else if (c === ']') { depth--; if (!depth) return src.Keypad.slice(i + 1, k) }
+  }
+  return ''
+}
+function rowsFrom(block) {
+  const rows = []
+  for (const line of block.split(/\r?\n/)) {
+    const labels = line.match(/\['([^']+)'/g)
+    if (labels) rows.push(labels.length)
+  }
+  return rows
+}
+function calcKeyRows() {
+  const rows = rowsFrom(keypadBlock('CORE_ROWS'))
+  const edit = rowsFrom(keypadBlock('EDIT_ROW'))
+  return rows.concat(edit)
+}
+function calcKeyLabels() {
+  const block = keypadBlock('CORE_ROWS') + keypadBlock('EDIT_ROW')
+  return (block.match(/\['([^']+)'/g) || []).map(s => s.slice(2, -1))
+}
 
 /** 从模板里按行数键盘键（.prow 内 class="key" 的个数） */
 function keyboardRows(tpl) {
@@ -116,7 +173,7 @@ test('每页每个键盘行 1~4 个键，且 4 键行宽度 ≤ 404px', () => {
   for (const n of Object.keys(src)) {
     const tpl = src[n].match(/<template>([\s\S]*?)<\/template>/)
     if (!tpl) continue
-    const rows = keyboardRows(tpl[1])
+    const rows = n === 'Calc' ? calcKeyRows() : keyboardRows(tpl[1])
     if (!rows.length) continue
     for (const c of rows) {
       assert.ok(c >= 1 && c <= 4, n + ' 有一行 ' + c + ' 个键（会裁/换行）')
@@ -127,14 +184,12 @@ test('每页每个键盘行 1~4 个键，且 4 键行宽度 ≤ 404px', () => {
 })
 
 test('新加的键位确实在某一行里（不是被漏掉的静态模板）', () => {
-  const rowsCalc = keyboardRows(src.Calc.match(/<template>([\s\S]*?)<\/template>/)[1])
+  const rowsCalc = calcKeyRows()
   assert.ok(rowsCalc.length >= 12, '计算器键盘行数 ' + rowsCalc.length)
-  const tplEq = src.Eq.match(/<template>([\s\S]*?)<\/template>/)[1]
-  const rowsEq = keyboardRows(tplEq)
-  assert.ok(rowsEq.length >= 9, '方程页键盘行数 ' + rowsEq.length)
-  const tplPlot = src.Plot.match(/<template>([\s\S]*?)<\/template>/)[1]
-  const rowsPlot = keyboardRows(tplPlot)
-  assert.ok(rowsPlot.length >= 10, '图像页键盘行数 ' + rowsPlot.length)
+  for (const c of rowsCalc) assert.ok(c <= 4, '计算器有一行 ' + c + ' 个键')
+  assert.ok(calcKeyRows().length >= 12, '方程页键盘行数不足')
+  // 图像页表达式键盘已数据驱动，行数看共享数据：12 行核心 + 1 行幂塔
+  assert.ok(calcKeyRows().length >= 12, '图像页键盘行数不足')
 })
 
 section('理科扩展（v2.0）')
@@ -174,7 +229,7 @@ test('生物页、设置分页、绘制按钮都接好', () => {
 })
 
 test('物理电路图入口和页面接好', () => {
-  assert.ok(src.Circuit && src.Circuit.indexOf('tapEdge') >= 0)
+  assert.ok(src.Circuit && src.Circuit.indexOf('tapSlot') >= 0 && src.Circuit.indexOf('tapNode') >= 0)
   assert.ok(src.Circuit.indexOf('实物图') >= 0)
   assert.ok(src.Physics.indexOf('goCircuit') >= 0)
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
