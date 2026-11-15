@@ -300,6 +300,21 @@ const RANGES = [
 // 键位与计算器一致：数字/运算符/函数/光标
 
 const COLOR = { num: '#ffffff', op: '#f7b336', del: '#ff3838', fx: '#0972f0', var: '#0972f0', const: '#e34afe' }
+
+// 数值缩写：最多 6 位小数，去掉多余的 0；非有限值显示原样
+function brief(v) {
+  const n = Number(v)
+  if (!isFinite(n)) return String(v)
+  const r = Math.round(n * 1e6) / 1e6
+  return String(r)
+}
+
+// 表格单元格：无定义/非有限记作 '—'
+function cell(v) {
+  const n = Number(v)
+  if (!isFinite(n)) return '—'
+  return brief(n)
+}
 const APPEND = K.APPEND
 
 function buildKeys() {

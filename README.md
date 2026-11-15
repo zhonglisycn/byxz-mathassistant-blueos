@@ -3,9 +3,9 @@
 数学助手移植到 vivo WATCH GT 2，跑蓝河 BlueOS 3，432×514 方屏；v2.0 起加入化学与物理，改名「理科助手」。
 
 - 包名 `com.byxz.mathassistant`
-- 当前版本：**v2.15.6（versionCode 233）**，release 包约 550 KB
+- 当前版本：**v2.15.9（versionCode 236）**，release 包约 550 KB
 - 产物：BlueOS Studio / `blueos-pack` 打包出的 `.rpk`（`dist/watch-square/release/`）
-- **真机状态**：v2.15.6 已在 vivo WATCH GT 2 实机安装验证，未发现明显 bug
+- **真机状态**：v2.15.9 已在 vivo WATCH GT 2 实机安装验证，未发现明显 bug
 - 功能：计算器（含历史）、方程求解（含 5 元一次方程组）、数学求解（求值/化简/展开/因式/解方程/求导/极限/画图）、函数图像（canvas 直绘）、根据点求函数（四种模型）、化学（118 元素分页卡片 + 摩尔质量 + 227 条方程式按物质/按元素查询）、物理（11 个常用公式 + 电路图 15 种元件）、生物（高中知识 6 主题）
 - 手环版（Vela 快应用）：https://github.com/zhonglisycn/byxz-mathassistant
 
@@ -13,6 +13,9 @@
 
 | 版本 | 主要内容 |
 |---|---|
+| v2.15.9 | 根据点求函数整页压进一屏（键盘四行不再被截：去掉 pad 的 flex:1） |
+| v2.15.8 | 根据点求函数顶栏改 flow 三列（标题不再偏左、返回可见） |
+| v2.15.7 | 修复图像页「绘制出错：brief is not defined」（补回 brief/cell） |
 | v2.15.6 | 拟合示例统一成括号写法；幂拟合整数次幂上标 |
 | v2.15.5 | 拟合键盘补 `( )`；二次退化（共线三点）不再出 `0x²`，改给说明 |
 | v2.15.4 | 五个数学页键盘统一到 `common/core/keypad.js`，同类同色 |
@@ -343,13 +346,14 @@ MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes \
 产物在 `dist/watch-square/debug|release/`。release 包体积随版本：
 v1.6.0 约 90 KB → v1.7.0 约 116 KB → v2.6.1 约 279 KB → v2.7.0（整数幂上限 1e1000）→
 v2.8.0 电路图（15 元件 + 86 张矢量素材）→ v2.9.0 7×7 半步网格 → v2.14.x canvas 直绘 →
-**v2.15.6 约 550 KB**（563,353 B）。
+**v2.15.9 约 550 KB**（563,586 B）。
 
 体积增长主要来自平台机制：每个页面各自内联一份新增内核，不是资源文件。
 
 ## 已知问题
 
-- **v2.15.6 已在 vivo WATCH GT 2 实机安装验证，暂时没发现明显 bug**；模拟器（432×514 方屏）同样跑过。
+- **v2.15.9 已在 vivo WATCH GT 2 实机安装验证，暂时没发现明显 bug**；模拟器（432×514 方屏）同样跑过。
+- v2.15.8 / v2.15.9 修的是「根据点求函数」同一页的两个独立问题：顶栏老写法（absolute + right，引擎不认）与整页高度超出 514（`pad` 被 `flex:1` 压出可视区）；现在整页内容约 500px，四行键盘含 `0 . ( ) −` 全部在一屏内。
 - 只在 GT2 这一款上验过。存储和震动用的是最坏情况能降级的形式，哪台机器上不生效，
   改 `src/common/core/util.js` 和 `src/common/core/vib-backend.js` 就行。
 - 图像页已改成 canvas 直绘；万一某机型拿不到 `getContext('2d')`，会自动退回旧的竖段画法

@@ -199,22 +199,18 @@ export default {
   .page {
     width: 432px;
     min-width: 432px;
-    height: 514px;
-    min-height: 514px;
-    position: relative;
+    height: 100%;
     padding: 0;
-    overflow: hidden;
     background-color: #000000;
     flex-direction: column;
   }
   .scroll {
     width: 432px;
     min-width: 432px;
-    height: 514px;
-    min-height: 514px;
+    flex: 1;
     flex-direction: column;
   }
-  .tail { width: 400px; height: 30px; min-height: 30px; }
+  .tail { width: 400px; height: 6px; min-height: 6px; }
   .__dead {
     overflow: hidden;
   }
@@ -222,23 +218,24 @@ export default {
   .hd {
     width: 432px;
     min-width: 432px;
-    height: 56px;
-    min-height: 56px;
-    position: relative;
+    height: 52px;
+    min-height: 52px;
+    flex-direction: row;
+    align-items: center;
     flex-shrink: 0;
   }
 
-  .nav { position: absolute; left: 12px; top: 0; font-size: 17px; color: #0972f0; height: 56px; line-height: 56px; }
-  .title { position: absolute; left: 0; right: 0; top: 0; font-size: 22px; color: #ffffff; font-weight: 600; line-height: 56px; text-align: center; }
+  .nav { width: 96px; min-width: 96px; height: 52px; line-height: 52px; font-size: 17px; color: #0972f0; margin-left: 12px; }
+  .title { width: 216px; min-width: 216px; font-size: 22px; color: #ffffff; font-weight: 600; line-height: 52px; text-align: center; }
 
   .inp {
     width: 400px;
     min-width: 400px;
-    min-height: 68px;
+    min-height: 58px;
     margin-left: 16px;
     margin-top: 2px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 5px;
+    padding-bottom: 5px;
     background-color: #1a1b1b;
     border-radius: 16px;
     flex-direction: column;
@@ -252,8 +249,8 @@ export default {
   .models {
     width: 400px;
     min-width: 400px;
-    height: 46px;
-    min-height: 46px;
+    height: 42px;
+    min-height: 42px;
     margin-left: 16px;
     flex-direction: row;
     align-items: center;
@@ -278,11 +275,11 @@ export default {
   .out {
     width: 400px;
     min-width: 400px;
-    min-height: 72px;
+    min-height: 64px;
     margin-left: 16px;
-    margin-top: 4px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    margin-top: 2px;
+    padding-top: 4px;
+    padding-bottom: 4px;
     border-radius: 16px;
     flex-direction: column;
     flex-shrink: 0;
@@ -291,15 +288,15 @@ export default {
   .out-good { background-color: #10241a; }
   .out-warn { background-color: #241f10; }
   .out-bad { background-color: #241315; }
-  .out-eq { font-size: 24px; color: #ffffff; line-height: 30px; margin-left: 16px; margin-right: 16px; }
-  .out-sub { font-size: 17px; color: #9a9a9a; line-height: 22px; margin-top: 2px; margin-left: 16px; margin-right: 16px; }
-  .out-note { font-size: 16px; color: #f7b336; line-height: 20px; margin-top: 4px; margin-left: 16px; margin-right: 16px; }
+  .out-eq { font-size: 23px; color: #ffffff; line-height: 28px; margin-left: 16px; margin-right: 16px; }
+  .out-sub { font-size: 16px; color: #9a9a9a; line-height: 20px; margin-top: 2px; margin-left: 16px; margin-right: 16px; }
+  .out-note { font-size: 15px; color: #f7b336; line-height: 19px; margin-top: 3px; margin-left: 16px; margin-right: 16px; }
 
   .acts {
     width: 400px;
     min-width: 400px;
-    height: 50px;
-    min-height: 50px;
+    height: 46px;
+    min-height: 46px;
     margin-left: 16px;
     flex-direction: row;
     align-items: center;
@@ -309,9 +306,9 @@ export default {
   .abtn {
     width: 120px;
     min-width: 120px;
-    height: 42px;
-    min-height: 42px;
-    border-radius: 22px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 20px;
     background-color: #1c1f26;
     align-items: center;
     justify-content: center;
@@ -324,25 +321,23 @@ export default {
   .pad {
     width: 432px;
     min-width: 432px;
-    flex: 1;
     flex-direction: column;
-    justify-content: flex-end;
     padding-bottom: 6px;
   }
 
   .krow {
     width: 432px;
     min-width: 432px;
-    height: 52px;
-    min-height: 52px;
+    height: 50px;
+    min-height: 50px;
     flex-direction: row;
     align-items: center;
     justify-content: center;
   }
 
   .key {
-    height: 48px;
-    min-height: 48px;
+    height: 46px;
+    min-height: 46px;
     margin-left: 3px;
     margin-right: 3px;
     border-radius: 12px;

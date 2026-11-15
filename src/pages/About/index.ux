@@ -134,7 +134,7 @@
         <text class="sec" style="font-size: 23px">关于</text>
         <div class="row">
           <div class="row-main">
-            <text class="row-title" style="font-size: 31px">理科助手 v2.15.6（GT2 移植）</text>
+            <text class="row-title" style="font-size: 31px">理科助手 v2.15.9（GT2 移植）</text>
             <text class="row-sub" style="font-size: 23px">计算器 · 方程 · 图像 · 化学 · 物理 · 生物 · 电路</text>
           </div>
         </div>
@@ -149,7 +149,7 @@
         <div class="row">
           <div class="row-main">
             <text class="row-title" style="font-size: 29px">更新日志</text>
-            <text class="row-sub" style="font-size: 23px">2.15.6 根据点求函数「示例」统一为括号点列写法，四个模型各有能看出形状的样例；2.15.5 根据点求函数：键盘补左右括号，二次拟合三点共线时给出说明；2.15.4 五个数学页键盘统一到 common/core/keypad.js（同键序、同分类、同配色）；2.15.3「＝ 计算」置于键盘最上、编辑键紧随其下；2.15.2 编辑键与计算键移到键盘顶部；2.15.1 键盘按类别重排、同类同色；2.15.0 计算器新增 cot／sec／csc／mod／log2／int（取整）／n$（超级阶乘）；2.14.1 计算器加「历史」（最多 20 条）；2.14.0 图像页改 canvas 直绘，加坐标轴与共用纵轴；2.13.8 方程式查询按键加大到 92×46；2.13.7 方程式按物质查询、图像页 x/y 轴；2.13.6 曲线一次性绘制（修模拟器崩溃）；2.13.5 修 Plot 模板错位导致的 no type 崩溃</text>
+            <text class="row-sub" style="font-size: 23px">2.15.9 根据点求函数整页压进一屏（键盘四行不再被截：去掉 pad 的 flex:1、压缩各块高度）；2.15.8 根据点求函数顶栏改 flow 三列（标题不再跑左上、返回键可见）；2.15.7 修复图像页「绘制出错：brief is not defined」（补回 brief/cell 两个工具函数）；2.15.6 根据点求函数「示例」统一为括号点列写法，四个模型各有能看出形状的样例；2.15.5 根据点求函数：键盘补左右括号，二次拟合三点共线时给出说明；2.15.4 五个数学页键盘统一到 common/core/keypad.js（同键序、同分类、同配色）；2.15.3「＝ 计算」置于键盘最上、编辑键紧随其下；2.15.2 编辑键与计算键移到键盘顶部；2.15.1 键盘按类别重排、同类同色；2.15.0 计算器新增 cot／sec／csc／mod／log2／int（取整）／n$（超级阶乘）；2.14.1 计算器加「历史」（最多 20 条）；2.14.0 图像页改 canvas 直绘，加坐标轴与共用纵轴；2.13.8 方程式查询按键加大到 92×46；2.13.7 方程式按物质查询、图像页 x/y 轴；2.13.6 曲线一次性绘制（修模拟器崩溃）；2.13.5 修 Plot 模板错位导致的 no type 崩溃</text>
           </div>
         </div>
 
