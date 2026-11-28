@@ -3,7 +3,7 @@
 数学助手移植到 vivo WATCH GT 2，跑蓝河 BlueOS 3，432×514 方屏；v2.0 起加入化学与物理，改名「理科助手」。
 
 - 包名 `com.byxz.mathassistant`
-- 当前版本：**v2.17.4（versionCode 243）**，release 包约 577 KB
+- 当前版本：**v2.17.5（versionCode 244）**，release 包约 577 KB
 - 产物：BlueOS Studio / `blueos-pack` 打包出的 `.rpk`（`dist/watch-square/release/`）
 - **真机状态**：v2.15.9 已在 vivo WATCH GT 2 实机安装验证，未发现明显 bug
 - 功能：计算器（含历史）、方程求解（含 5 元一次方程组）、数学求解（求值/化简/展开/因式/解方程/求导/极限/画图）、函数图像（canvas 直绘）、根据点求函数（四种模型）、化学（118 元素分页卡片 + 摩尔质量 + 227 条方程式按物质/按元素查询）、物理（11 个常用公式 + 电路图 15 种元件）、生物（高中知识 6 主题）
