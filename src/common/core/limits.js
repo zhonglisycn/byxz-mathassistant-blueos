@@ -30,7 +30,7 @@ export const LIMITS = {
   bigMaxDigits: 1001, // 1e1000：最多 1001 位十进制
   iterMax: 1e7,       // 阶乘 / 箭头这类迭代运算的次数上限
   tetraB: 12,          // a↑↑b 的 b 上限
-  factMax: 10000,      // 阶乘上限
+  factMax: 10000,       // 阶乘上限（真机实测 1500! 约 4.1k 位，再大内存/时间都吃紧）
   towerDepth: 12       // 指数塔最多几层（^ 右结合链）
 }
 

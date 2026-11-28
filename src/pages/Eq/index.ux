@@ -61,10 +61,6 @@
       </div>
 
             <div class="pad" if="{{!solved && free}}">
-              <div class="prow prow-cur">
-                <div class="key key-mv" style="width: 196px" @click="tap('◀')"><text class="t-icon" style="color: #9a9a9a">◀ 左移</text></div>
-                <div class="key key-mv" style="width: 196px" @click="tap('▶')"><text class="t-icon" style="color: #9a9a9a">右移 ▶</text></div>
-              </div>
               <div class="prow" for="{{eqKeys}}" tid="r">
                 <div class="key" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
                   <text class="{{$item.cls}}" style="color: {{$item.color}}">{{$item.txt}}</text>
@@ -193,7 +189,8 @@ const APPEND = K.APPEND
 
 /** 方程页的自由方程键盘：代数键盘 + 变量/绝对值/分号一行 */
 function buildEqKeys() {
-  return K.toRows(K.ALG_ROWS.concat([[['x', 'var'], ['|x|', 'fx'], ['；', 'br']]]))
+  // 顶部固定一行编辑键（◀ ← C ▶），与计算器/图像页一致
+  return K.toRows([K.EDIT_ROW].concat(K.ALG_ROWS, [[['x', 'var'], ['|x|', 'fx'], ['；', 'br']]]))
 }
 
 export default {

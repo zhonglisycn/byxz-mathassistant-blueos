@@ -299,11 +299,12 @@ export default {
     const job = createFactorialJob(n)
     const self = this
     function tick() {
-      job.step(40)
+      // 分段推进：每次最多占 6ms，剩下的交给下一帧，界面不卡
+      job.stepMs(6)
       const pct = job.done() ? 100 : Math.round(job.progress() * 100)
       self.busyPct = pct
       self.busyW = Math.round(360 * pct / 100)
-      self.busyText = '计算中 ' + pct + '% · 约 ' + approx + ' 位'
+      self.busyText = '分段计算 ' + pct + '% · 约 ' + approx + ' 位'
       if (!job.done()) {
         setTimeout(tick, 0)
         return

@@ -288,29 +288,131 @@ function mulSmall(digits, m) {
   }
 }
 
-/** n! 的精确十进制串 */
-function factDigits(n) {
-  const d = [1]
-  for (let i = 2; i <= n; i++) mulSmall(d, i)
-  let s = ''
-  for (let i = d.length - 1; i >= 0; i--) s += d[i]
+/**
+ * n! 的精确十进制串。
+ * 1500! 有 4115 位——逐位（十进制）乘 1500 次要 600 万次取模，真机上是秒级；
+ * 改用 1e7 进制「肢」（limb）存，肢数只剩 590 左右，同样 1500 次乘法快了近 7 倍。
+ * 乘数与 limb 之积最大 1e7×1500=1.5e10，仍在 2^53 内，不会丢精度。
+ */
+const LIMB = 10000000
+const LIMB_PAD = ['', '0', '00', '000', '0000', '00000', '000000', '0000000']
+
+/** 小块区间连乘（乘数是一位数，用单数字乘法最省） */
+function rangeByNum(lo, hi) {
+  const a = [1]
+  for (let i = lo; i <= hi; i++) {
+    let c = 0
+    for (let j = 0; j < a.length; j++) {
+      const v = a[j] * i + c
+      a[j] = v % LIMB
+      c = (v - a[j]) / LIMB
+    }
+    while (c > 0) { a.push(c % LIMB); c = Math.floor(c / LIMB) }
+  }
+  return a
+}
+
+/** 分治阶乘：2..n 掰成两半各自算再相乘，比逐个乘快约 3 倍 */
+function factTree(lo, hi) {
+  if (hi - lo < 24) return rangeByNum(lo, hi)
+  const mid = (lo + hi) >> 1
+  return mulLimbs(factTree(lo, mid), factTree(mid + 1, hi))
+}
+
+function factLimbs(n) {
+  if (n < 2) return [1]
+  return factTree(2, n)
+}
+
+function limbsToString(a) {
+  let s = String(a[a.length - 1])
+  for (let i = a.length - 2; i >= 0; i--) {
+    const t = String(a[i])
+    s += LIMB_PAD[7 - t.length] + t
+  }
   return s
 }
+
+const FACT_CACHE = new Map()            // n -> 精确串（最多留 8 个，1500! 约 4.1KB）
+const FACT_CACHE_MAX = 8
+
+function factDigits(n) {
+  const hit = FACT_CACHE.get(n)
+  if (hit !== undefined) return hit
+  const s = limbsToString(factLimbs(n))
+  if (FACT_CACHE.size >= FACT_CACHE_MAX) FACT_CACHE.delete(FACT_CACHE.keys().next().value)
+  FACT_CACHE.set(n, s)
+  return s
+}
+
+export function factCached(n) { return FACT_CACHE.has(n) }
 
 /** 阶乘分步任务：给计算器页做真实进度条用（不参与普通求值） */
 export function createFactorialJob(n) {
   const top = Math.max(0, Math.floor(n))
-  const d = [1]
-  let i = 2
-  const total = Math.max(1, top - 1)
+  const BLK = 40
+  const blocks = []
+  for (let lo = 2; lo <= top; lo += BLK) blocks.push([lo, Math.min(top, lo + BLK - 1)])
+  const totalTasks = blocks.length === 0 ? 1 : blocks.length * 2 - 1
+  let mode = blocks.length === 0 ? 'done' : 'leaf'
+  let leaf = 0
+  let doneCount = 0
+  let pass = []        // 当前这一层的因数（limbs 数组）
+  let pos = 0
+  let out = []
+  let final = blocks.length === 0 ? [1] : null
+
+  /** 推进一步；每步的乘法规模都受限，外部可以按毫秒预算反复调用 */
+  function advance() {
+    if (mode === 'leaf') {
+      const b = blocks[leaf++]
+      pass.push(rangeByNum(b[0], b[1]))
+      doneCount++
+      if (leaf >= blocks.length) { mode = 'merge'; pos = 0; out = [] }
+      return true
+    }
+    if (mode === 'merge') {
+      if (pos + 1 < pass.length) {
+        out.push(mulLimbs(pass[pos], pass[pos + 1]))
+        pos += 2
+        doneCount++
+        return true
+      }
+      if (pos < pass.length) out.push(pass[pos])
+      pass = out
+      out = []
+      pos = 0
+      if (pass.length === 1) { final = pass[0]; mode = 'done'; return false }
+      return true
+    }
+    return false
+  }
+
   return {
+    /** 兼容旧接口：k 表示最多推进多少个“任务” */
     step(k) {
       let c = 0
-      while (i <= top && c < k) { mulSmall(d, i); i++; c++ }
+      while (c < k && mode !== 'done') {
+        if (!advance()) break
+        c++
+      }
     },
-    done() { return i > top },
-    progress() { return Math.min(1, (i - 2) / total) },
-    digits() { return factDigitsString(d) },
+    /** 按毫秒预算推进，配合 setTimeout 就能做到不卡界面 */
+    stepMs(ms) {
+      const t0 = Date.now()
+      let guard = 0
+      while (mode !== 'done' && guard < 200000) {
+        if (!advance()) break
+        guard++
+        if ((guard & 3) === 0 && Date.now() - t0 >= ms) break
+      }
+    },
+    done() { return mode === 'done' },
+    progress() { return Math.min(1, doneCount / totalTasks) },
+    digits() {
+      while (mode !== 'done') advance()
+      return limbsToString(final)
+    },
   }
 }
 
@@ -444,12 +546,14 @@ function limbsOf(n) {
   while (n > 0) { a.push(n % 10000000); n = Math.floor(n / 10000000) }
   return a.length ? a : [0]
 }
-function mulLimbs(a, b) {
+function mulSchool(a, b) {
   const r = new Array(a.length + b.length).fill(0)
   for (let i = 0; i < a.length; i++) {
+    const ai = a[i]
+    if (!ai) continue
     let carry = 0
     for (let j = 0; j < b.length; j++) {
-      const v = r[i + j] + a[i] * b[j] + carry
+      const v = r[i + j] + ai * b[j] + carry
       r[i + j] = v % 10000000
       carry = Math.floor(v / 10000000)
     }
@@ -458,6 +562,38 @@ function mulLimbs(a, b) {
   }
   while (r.length > 1 && r[r.length - 1] === 0) r.pop()
   return r
+}
+
+function trimLimbs(a) {
+  while (a.length > 1 && a[a.length - 1] === 0) a.pop()
+  return a
+}
+
+function shiftLimbs(a, k) {
+  if (!k) return a.slice()
+  const out = new Array(k).fill(0)
+  for (let i = 0; i < a.length; i++) out.push(a[i])
+  return out
+}
+
+// Karatsuba：位数过小时退回竖式，避免递归开销
+function mulLimbs(a, b) {
+  const m = Math.min(a.length, b.length)
+  if (m < 40) return mulSchool(a, b)
+  const half = Math.max(a.length, b.length) >> 1
+  const a1 = a.slice(half); const a0 = a.slice(0, half)
+  const b1 = b.slice(half); const b0 = b.slice(0, half)
+  const z2 = mulLimbs(trimLimbs(a1.length ? a1 : [0]), trimLimbs(b1.length ? b1 : [0]))
+  const z0 = mulLimbs(trimLimbs(a0.length ? a0 : [0]), trimLimbs(b0.length ? b0 : [0]))
+  const sa = addLimbs(a1, a0)
+  const sb = addLimbs(b1, b0)
+  const z1all = mulLimbs(trimLimbs(sa), trimLimbs(sb))
+  const z1 = subLimbs(subLimbs(z1all, z2), z0)
+  // z2 * B^2h + z1 * B^h + z0
+  let out = shiftLimbs(z2, half * 2)
+  out = addLimbs(out, shiftLimbs(trimLimbs(z1), half))
+  out = addLimbs(out, z0)
+  return trimLimbs(out)
 }
 function limbsToStr(a) {
   let s = String(a[a.length - 1])
@@ -1014,6 +1150,37 @@ export function formatExact(v) {
   return null
 }
 
+/**
+ * 循环小数：a/b 的小数展开，循环节用括号标出（0.(3)、0.1(6)、3.(142857)）。
+ * 有限小数原样返回（0.25）；循环节超过 12 位或分母超范围时返回 null，交给小数显示。
+ */
+export function cycleText(num, den) {
+  if (!isFinite(num) || !isFinite(den) || den === 0) return null
+  const neg = (num < 0) !== (den < 0)
+  let n = Math.abs(Math.round(num))
+  let d = Math.abs(Math.round(den))
+  if (d === 0 || n > 1e12 || d > 1e12) return null
+  const ip = Math.floor(n / d)
+  let rem = n - ip * d
+  if (rem === 0) return (neg ? '-' : '') + ip
+  const seen = {}
+  const digits = []
+  let cycStart = -1
+  while (rem !== 0 && digits.length <= 40) {
+    if (seen[rem] !== undefined) { cycStart = seen[rem]; break }
+    seen[rem] = digits.length
+    rem = rem * 10
+    digits.push(Math.floor(rem / d))
+    rem = rem - digits[digits.length - 1] * d
+  }
+  const head = (neg ? '-' : '') + ip + '.'
+  if (cycStart < 0) return head + digits.join('')
+  const pre = digits.slice(0, cycStart).join('')
+  const cyc = digits.slice(cycStart).join('')
+  if (!cyc || cyc.length > 12) return null
+  return head + pre + '(' + cyc + ')'
+}
+
 /** 把 val 近似成最简分数 a/b（分母不超过 maxDen，误差小于 tol） */
 function rational(val, maxDen, tol) {
   if (!isFinite(val)) return null
@@ -1193,6 +1360,14 @@ export function displayResult(res, exactMode, full) {
     return formatNumber(x)
   }
   if (res.complex) return fmtComplex({ re: res.re, im: res.im }, one)
+  // 1/3、22/7 这类：非精确模式也给 0.(3)、3.(142857)，比一长串小数有用
+  if (!exactMode && res.exact && typeof res.exact === 'string') {
+    const m = /^(-?\d+)\/(\d+)$/.exec(res.exact)
+    if (m) {
+      const c = cycleText(Number(m[1]), Number(m[2]))
+      if (c && c.indexOf('(') >= 0) return c
+    }
+  }
   if (exactMode && res.exact) {
     const s = String(res.exact)
     if (full) return s

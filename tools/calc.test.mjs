@@ -552,5 +552,25 @@ test('n$ 非法输入', () => {
   bad('61$')
 })
 
+section('循环节（1/3 = 0.(3) 这类写法）')
+
+test('循环节：1/3、1/6、22/7', () => {
+  assert.equal(C.displayResult(C.evaluate('1/3'), false), '0.(3)')
+  assert.equal(C.displayResult(C.evaluate('1/6'), false), '0.1(6)')
+  assert.equal(C.displayResult(C.evaluate('22/7'), false), '3.(142857)')
+})
+
+test('循环节：有限小数与负分数', () => {
+  assert.equal(C.displayResult(C.evaluate('1/4'), false), '0.25')
+  assert.equal(C.displayResult(C.evaluate('-5/6'), false), '-0.8(3)')
+  assert.equal(C.displayResult(C.evaluate('10/4'), false), '2.5')
+})
+
+test('循环节：循环节过长时不硬写', () => {
+  // 1/97 循环节 96 位，超过 12 位阈值 → 仍然给小数
+  const t = C.displayResult(C.evaluate('1/97'), false)
+  assert.ok(t.indexOf('(') < 0, t)
+})
+
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')
 if (failed.length) process.exit(1)

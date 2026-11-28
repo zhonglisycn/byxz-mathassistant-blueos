@@ -159,6 +159,8 @@
         </div>
       </div>
       <div class="kacts">
+        <div class="act act-mv" @click="moveCur(-1)"><text class="act-t">◀</text></div>
+        <div class="act act-mv" @click="moveCur(1)"><text class="act-t">▶</text></div>
         <div class="act" @click="keyTap('0')"><text class="act-t">0</text></div>
         <div class="act act-dim" @click="clearAll"><text class="act-t">清空</text></div>
         <div class="act act-dim" @click="backspace"><text class="act-t">删</text></div>
@@ -237,6 +239,7 @@ export default {
 
     pickMode: false,
     formula: '',
+    fcur: 0,
     mmMass: '',
     mmBreak: '',
     mmErr: '',
@@ -551,8 +554,18 @@ export default {
       this.mmErr = '化学式过长（最多 32 字符）'
       return
     }
-    this.formula += t
+    if (this.fcur == null || this.fcur > this.formula.length) this.fcur = this.formula.length
+    this.formula = this.formula.slice(0, this.fcur) + t + this.formula.slice(this.fcur)
+    this.fcur += t.length
     this.calcMM()
+  },
+
+  /** 光标左右移动（化学式里改中间的元素） */
+  moveCur(d) {
+    appGlobal.tap()
+    const n = this.formula.length
+    const c = (this.fcur == null ? n : this.fcur) + d
+    this.fcur = Math.max(0, Math.min(n, c))
   },
 
   keyTap(t) {
@@ -562,13 +575,18 @@ export default {
 
   backspace() {
     appGlobal.tap()
-    if (this.formula.length > 0) this.formula = this.formula.slice(0, this.formula.length - 1)
+    const c = this.fcur == null ? this.formula.length : this.fcur
+    if (c > 0) {
+      this.formula = this.formula.slice(0, c - 1) + this.formula.slice(c)
+      this.fcur = c - 1
+    }
     this.calcMM()
   },
 
   clearAll() {
     appGlobal.tap()
     this.formula = ''
+    this.fcur = 0
     this.mmMass = ''
     this.mmBreak = ''
     this.mmErr = ''
@@ -871,18 +889,19 @@ export default {
     line-height: 26px; font-size: 13px; color: #808080;
   }
 
-  .keys { position: relative; width: 432px; min-width: 432px; height: 246px; min-height: 246px; margin-top: 268px; flex-shrink: 0; flex-direction: column; }
-  .kgrid { width: 408px; min-width: 408px; height: 210px; min-height: 210px; margin-left: 12px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-shrink: 0; }
+  .keys { position: relative; width: 432px; min-width: 432px; height: 236px; min-height: 236px; margin-top: 264px; flex-shrink: 0; flex-direction: column; }
+  .kgrid { width: 408px; min-width: 408px; height: 200px; min-height: 200px; margin-left: 12px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; flex-shrink: 0; }
   .ck {
-    position: relative; width: 62px; height: 36px; min-width: 62px; min-height: 36px; margin: 3px; flex-shrink: 0; border-radius: 12px;
+    position: relative; width: 62px; height: 34px; min-width: 62px; min-height: 34px; margin: 3px; flex-shrink: 0; border-radius: 12px;
     background-color: #2c2c2c; align-items: center; justify-content: center;
   }
-  .ck-t { font-size: 17px; color: #ffffff; text-align: center; width: 62px; min-width: 62px; height: 36px; min-height: 36px; line-height: 36px; }
+  .ck-t { font-size: 17px; color: #ffffff; text-align: center; width: 62px; min-width: 62px; height: 34px; min-height: 34px; line-height: 34px; }
   .kacts { width: 408px; min-width: 408px; height: 36px; min-height: 36px; margin-left: 12px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .act {
-    position: relative; width: 92px; height: 36px; min-width: 92px; min-height: 36px; margin: 0; flex-shrink: 0; border-radius: 12px;
+    position: relative; width: 62px; height: 36px; min-width: 62px; min-height: 36px; margin: 0; flex-shrink: 0; border-radius: 12px;
     background-color: #0972f0; align-items: center; justify-content: center;
   }
+  .kacts .act-mv { background-color: #2c2c2c; }
   .act-dim { background-color: #3c3c3c; }
   .act-calc { background-color: #1c6b4e; }
   .act-t { font-size: 16px; color: #ffffff; text-align: center; width: 92px; line-height: 36px; }

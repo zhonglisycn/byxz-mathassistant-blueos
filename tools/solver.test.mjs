@@ -407,3 +407,29 @@ test('高纳德箭头：大数常数判恒等/矛盾，x=常数直接给根', ()
   const r2 = S.solveEquation('x=2↑↑↑3')
   assert.equal(r2.ok, true); assert.equal(r2.roots[0].re, 65536)
 })
+
+section('无理根用根号式表示')
+
+test('Δ 非完全平方：写出根号', () => {
+  const cases = [
+    [[1, 0, -2], 'x1 = −√2，x2 = √2'],
+    [[1, 1, -1], 'x1 = (−1 − √5)/2，x2 = (−1 + √5)/2'],
+    [[2, 3, -4], 'x1 = (−3 − √41)/4，x2 = (−3 + √41)/4'],
+    [[1, 0, -12], 'x1 = −2√3，x2 = 2√3']
+  ]
+  for (const [abc, want] of cases) {
+    const r = S.solveQuadratic(abc[0], abc[1], abc[2])
+    assert.equal(S.rootsText(r), want, abc.join(','))
+  }
+})
+
+test('判别式为负：纯虚根与复根也写根号', () => {
+  const r1 = S.solveQuadratic(1, 0, 1)
+  assert.equal(S.rootsText(r1), 'x1 = i，x2 = −i')
+  const r2 = S.solveQuadratic(1, 1, 1)
+  assert.equal(S.rootsText(r2), 'x1 = (−1 + √3i)/2，x2 = (−1 − √3i)/2')
+})
+
+test('Δ 是完全平方数时仍走整数/分数路径', () => {
+  assert.equal(S.rootsText(S.solveQuadratic(1, 0, -4)), 'x1 = -2，x2 = 2')
+})

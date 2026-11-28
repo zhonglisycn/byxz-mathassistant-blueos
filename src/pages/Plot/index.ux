@@ -318,7 +318,8 @@ function cell(v) {
 const APPEND = K.APPEND
 
 function buildKeys() {
-  return K.toRows(K.CORE_ROWS.concat([K.PLOT_EXTRA]))
+  // 第一行固定是编辑键（◀ ← C ▶），与计算器一致：表达式丢了光标就没法改中间
+  return K.toRows([K.EDIT_ROW].concat(K.CORE_ROWS, [K.PLOT_EXTRA]))
 }
 
 export default {

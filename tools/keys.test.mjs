@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { KEY_DESC, KEY_ORDER, descOf, descList } from './core/keys.js'
 import { evaluate, displayResult } from './core/calc.js'
+import * as K from './core/keypad.js'
 
 const results = []
 function test(name, fn) {
@@ -91,6 +92,26 @@ test('新键位：ⁿ√ / ↑ / , / | 的说明与内核一致', () => {
   assert.ok(evaluate('2↑10').ok)
   assert.ok(evaluate('2↑3').ok)
   assert.ok(evaluate('|−3|').ok)
+})
+
+test('键盘上的每个键都有说明，且都在设置页的顺序表里', () => {
+  const labels = new Set()
+  const addRows = (rows) => { for (const r of rows) for (const k of r) labels.add(k[0]) }
+  addRows(K.CORE_ROWS); addRows([K.EDIT_ROW]); addRows([K.PLOT_EXTRA])
+  addRows(K.ALG_ROWS); addRows(K.VAR_ROWS)
+  const noDesc = []; const noOrder = []
+  for (const l of labels) {
+    if (!KEY_DESC[l]) noDesc.push(l)
+    if (KEY_ORDER.indexOf(l) < 0) noOrder.push(l)
+  }
+  assert.deepEqual(noDesc, [])
+  assert.deepEqual(noOrder, [])
+})
+
+test('超级阶乘说明写了上限，且与内核一致（60）', () => {
+  assert.ok(KEY_DESC['n$'].indexOf('60') > 0, KEY_DESC['n$'])
+  assert.ok(evaluate('3$').ok)
+  assert.ok(!evaluate('61$').ok)
 })
 
 const failed = results.filter(r => !r.ok)

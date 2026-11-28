@@ -236,6 +236,22 @@ test('物理电路图入口和页面接好', () => {
   assert.ok(manifest.router.pages['pages/Circuit'], 'manifest 缺 Circuit')
 })
 
+test('每个输入键盘都有编辑键（◀ ← C ▶ 或等价）', () => {
+  // Calc / Plot / Eq 用 keypad.js 的 EDIT_ROW；Fit / Mathlab 自带四个键
+  assert.ok(src.Calc.indexOf('K.EDIT_ROW') >= 0 || src.Calc.indexOf('EDIT_ROW') >= 0, '计算器缺编辑键')
+  assert.ok(src.Plot.indexOf('K.EDIT_ROW') >= 0, '图像页表达式键盘缺 ◀ ← C ▶')
+  for (const k of ['◀', '▶', '←', 'C']) {
+    assert.ok(src.Plot.indexOf("'" + k + "'") >= 0, '图像页键盘缺 ' + k)
+    assert.ok(src.Eq.indexOf("'" + k + "'") >= 0, '方程页键盘缺 ' + k)
+    assert.ok(src.Fit.indexOf("'" + k + "'") >= 0, '求函数键盘缺 ' + k)
+    assert.ok(src.Mathlab.indexOf("'" + k + "'") >= 0, '数学求解键盘缺 ' + k)
+  }
+  // 化学式输入：光标左右 + 删 + 清空
+  assert.ok(src.Chemistry.indexOf('moveCur') >= 0, '化学式缺光标移动')
+  assert.ok(src.Chemistry.indexOf('fcur') >= 0, '化学式缺光标状态')
+  assert.ok(src.Chemistry.indexOf('@click="backspace"') >= 0 && src.Chemistry.indexOf('@click="clearAll"') >= 0, '化学式缺删除/清空')
+})
+
 const failed = results.filter(r => !r.ok)
 for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '  -> ' + r.msg))
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')

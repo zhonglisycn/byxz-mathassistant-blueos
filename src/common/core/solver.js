@@ -2,7 +2,7 @@
  * 方程求解：一次 / 二次（含复数根、顶点、韦达定理）/ 二元一次方程组 / 任意 f(x)=0 数值求根
  * 纯 JS，返回结构化结果与可展示的步骤，方便页面直接渲染。
  */
-import { compile, parseExpr, evalAst, formatNumber, formatExact, exactToNumber, display } from './calc.js'
+import { compile, parseExpr, evalAst, formatNumber, formatExact, exactToNumber, display, cycleText } from './calc.js'
 import { toPoly, polySub, polyText, polyDegree, polySolve } from './poly.js'
 import { hasVar } from './calculus.js'
 import { isC } from './complex.js'
@@ -31,6 +31,67 @@ export function solveLinear(a, b) {
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* 二次方程的无理根：把 Δ 拆成 k²·m，写成 (−b ± k√m)/(2a)              */
+/* 只看整数系数（|v−round(v)|<1e-9），非整数系数仍走小数显示。          */
+/* ------------------------------------------------------------------ */
+
+function intOf(v) {
+  const r = Math.round(v)
+  return Math.abs(v - r) < 1e-9 ? r : null
+}
+
+/** d>0 整数 → { k, m }，使 d = k²·m 且 m 无平方因子 */
+function sqFree(d) {
+  let k = 1
+  let m = d
+  for (let f = 2; f * f <= m; f++) {
+    while (m % (f * f) === 0) { m = m / (f * f); k *= f }
+  }
+  return { k: k, m: m }
+}
+
+function gcd2(a, b) {
+  a = Math.abs(a); b = Math.abs(b)
+  while (b) { const t = a % b; a = b; b = t }
+  return a || 1
+}
+
+function signNum(v) { return v < 0 ? '−' + Math.abs(v) : String(v) }
+
+/** (p + q√m)/den，q 可负；m=1 时退化掉根号；带 i 时给复根用 */
+function fracRad(p, q, m, den, withI) {
+  const tail = withI ? 'i' : ''
+  const neg = q < 0
+  const aq = Math.abs(q)
+  const rad = m === 1 ? '' : '√' + m
+  const coef = aq === 1 ? '' : String(aq)
+  const term = coef + rad + tail
+  let body
+  if (p === 0) {
+    // 纯根号项：不套括号，写成 −√3/2、√3 i 这种常见写法
+    body = (neg ? '−' : '') + term
+    return den === 1 ? body : body + '/' + den
+  }
+  body = signNum(p) + (neg ? ' − ' : ' + ') + term
+  return den === 1 ? body : '(' + body + ')/' + den
+}
+
+/** 约掉公因子后输出两条根串；不可表示时返回 null */
+function quadRadicalTexts(a, b, c, disc, withI) {
+  const A = intOf(a), B = intOf(b), C = intOf(c)
+  if (A === null || B === null || C === null || A === 0) return null
+  const D = Math.abs(disc)
+  const sf = sqFree(D)
+  if (!withI && sf.m === 1) return null           // 有理根，交给原来的分数路径
+  let p = -B, q = sf.k, den = 2 * A
+  if (den < 0) { p = -p; q = -q; den = -den }
+  const g = gcd2(gcd2(p, q), den)
+  p = p / g; q = q / g; den = den / g
+  return [fracRad(p, -q, sf.m, den, withI), fracRad(p, q, sf.m, den, withI)]
+}
+
 /* ------------------------------------------------------------------ */
 /* 一元二次：ax² + bx + c = 0                                          */
 /* ------------------------------------------------------------------ */
@@ -54,9 +115,18 @@ export function solveQuadratic(a, b, c) {
     const r = Math.sqrt(d)
     const x1 = (-b - r) / (2 * a)
     const x2 = (-b + r) / (2 * a)
-    out.roots = [{ re: x1, im: 0 }, { re: x2, im: 0 }]
+    const rad = quadRadicalTexts(a, b, c, d, false)
+    out.roots = [
+      { re: x1, im: 0, exactText: rad ? rad[0] : null },
+      { re: x2, im: 0, exactText: rad ? rad[1] : null }
+    ]
     out.steps.push('Δ > 0：两个不相等的实根')
-    out.steps.push('x = (−b ± √Δ) / 2a  →  x1 = ' + show(x1) + '，x2 = ' + show(x2))
+    if (rad) {
+      out.steps.push('Δ = ' + show(d) + ' 不是完全平方数，根含根号')
+      out.steps.push('x = (−b ± √Δ) / 2a  →  x1 = ' + rad[0] + '，x2 = ' + rad[1])
+    } else {
+      out.steps.push('x = (−b ± √Δ) / 2a  →  x1 = ' + show(x1) + '，x2 = ' + show(x2))
+    }
   } else if (Math.abs(d) <= EPS) {
     const x = -b / (2 * a)
     out.roots = [{ re: x, im: 0 }]
@@ -65,9 +135,14 @@ export function solveQuadratic(a, b, c) {
   } else {
     const re = -b / (2 * a)
     const im = Math.sqrt(-d) / (2 * a)
-    out.roots = [{ re: re, im: Math.abs(im) }, { re: re, im: -Math.abs(im) }]
+    const rad = quadRadicalTexts(a, b, c, d, true)
+    out.roots = [
+      { re: re, im: Math.abs(im), exactText: rad ? rad[1] : null },
+      { re: re, im: -Math.abs(im), exactText: rad ? rad[0] : null }
+    ]
     out.steps.push('Δ < 0：没有实根，有一对共轭复根')
-    out.steps.push('x = (−b ± i√|Δ|) / 2a  →  x = ' + show(re) + ' ± ' + show(Math.abs(im)) + 'i')
+    if (rad) out.steps.push('x = (−b ± i√|Δ|) / 2a  →  x₁ = ' + rad[1] + '，x₂ = ' + rad[0])
+    else out.steps.push('x = (−b ± i√|Δ|) / 2a  →  x = ' + show(re) + ' ± ' + show(Math.abs(im)) + 'i')
   }
   out.steps.push('顶点 ( −b/2a , c − b²/4a ) = ( ' + show(vx) + ' , ' + show(vy) + ' )')
   out.steps.push('韦达定理：两根之和 = ' + show(out.sum) + '，两根之积 = ' + show(out.product))
@@ -175,6 +250,7 @@ export function rootsText(r) {
   const out = []
   for (let i = 0; i < r.roots.length; i++) {
     const x = r.roots[i]
+    if (x && x.exactText) { out.push('x' + (r.roots.length > 1 ? (i + 1) : '') + ' = ' + x.exactText); continue }
     if (typeof x === 'number') out.push('x' + (r.roots.length > 1 ? (i + 1) : '') + ' = ' + show(x))
     else if (Math.abs(x.im) < EPS) out.push('x' + (r.roots.length > 1 ? (i + 1) : '') + ' = ' + show(x.re))
     else out.push('x' + (r.roots.length > 1 ? (i + 1) : '') + ' = ' + show(x.re) + (x.im > 0 ? ' + ' : ' − ') + show(Math.abs(x.im)) + 'i')
@@ -202,6 +278,7 @@ export function strictExact(v) {
 
 /** 单根的精确两段；任一段给不出精确形式就返回 null */
 function exactPartsOf(r) {
+  if (r && r.exactText) return { raw: r.exactText }
   if (typeof r === 'number') {
     const re = strictExact(r)
     return re === null ? null : { re: re, im: null, imVal: 0 }
@@ -219,6 +296,7 @@ function exactRootText(r, i, n) {
   const p = exactPartsOf(r)
   if (!p) return null
   const tag = tagOf(i, n)
+  if (p.raw) return tag + ' = ' + p.raw
   const imOn = p.im !== null
   let body
   if (imOn && p.re === '0') {
@@ -232,15 +310,28 @@ function exactRootText(r, i, n) {
 }
 
 /** 小数串：同一套根 */
+/** 小数显示：有理数优先给循环小数记号 */
+function decText(v) {
+  const e = strictExact(v)
+  if (e && e.indexOf('/') > 0) {
+    const m = /^(-?\d+)\/(\d+)$/.exec(e)
+    if (m) {
+      const c = cycleText(Number(m[1]), Number(m[2]))
+      if (c && c.indexOf('(') >= 0) return c
+    }
+  }
+  return formatNumber(v)
+}
+
 function floatRootText(r, i, n) {
   const tag = tagOf(i, n)
-  if (typeof r === 'number') return tag + ' = ' + formatNumber(r)
-  if (Math.abs(r.im) < 1e-12) return tag + ' = ' + formatNumber(r.re)
+  if (typeof r === 'number') return tag + ' = ' + decText(r)
+  if (Math.abs(r.im) < 1e-12) return tag + ' = ' + decText(r.re)
   const im = Math.abs(r.im)
   if (Math.abs(r.re) < 1e-12) {
     return tag + ' = ' + (r.im < 0 ? '-' : '') + (im === 1 ? '' : formatNumber(im)) + 'i'
   }
-  return tag + ' = ' + formatNumber(r.re) + (r.im > 0 ? ' + ' : ' − ') + (im === 1 ? '' : formatNumber(im)) + 'i'
+  return tag + ' = ' + decText(r.re) + (r.im > 0 ? ' + ' : ' − ') + (im === 1 ? '' : formatNumber(im)) + 'i'
 }
 
 /**
