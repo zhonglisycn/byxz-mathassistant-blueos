@@ -49,7 +49,7 @@
         <text class="dsym {{selCls}}">{{sel.symbol}}</text>
         <div class="dmeta">
           <text class="dname">{{sel.name}}</text>
-          <text class="dnum">#{{sel.number}} · {{selCat}}</text>
+          <text class="dnum">#{{sel.number}} · {{selCat}}{{sel.st ? ' · ' + sel.st : ''}}</text>
           <text class="dcat">{{selPos}}</text>
         </div>
       </div>
@@ -59,6 +59,12 @@
         <div class="di"><text class="dil">常见化合价</text><text class="div">{{sel.valence}}</text></div>
         <div class="di"><text class="dil">周期 / 族</text><text class="div">{{selPos}}</text></div>
         <div class="di"><text class="dil">元素分类</text><text class="div">{{selCat}}</text></div>
+        <div class="di" if="{{sel.en}}"><text class="dil">英文名</text><text class="div">{{sel.en}}</text></div>
+        <div class="di" if="{{sel.eneg}}"><text class="dil">电负性</text><text class="div">{{sel.eneg}}</text></div>
+        <div class="di" if="{{sel.mp}}"><text class="dil">熔点</text><text class="div">{{sel.mp}} ℃</text></div>
+        <div class="di" if="{{sel.bp}}"><text class="dil">沸点</text><text class="div">{{sel.bp}} ℃</text></div>
+        <div class="di" if="{{sel.rho}}"><text class="dil">密度</text><text class="div">{{sel.rho}}</text></div>
+        <div class="di" if="{{sel.disc}}"><text class="dil">发现年份</text><text class="div">{{sel.disc}}</text></div>
       </div>
 
       <text class="dh">化学性质</text>
