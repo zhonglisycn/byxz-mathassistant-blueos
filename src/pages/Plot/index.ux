@@ -26,16 +26,11 @@
 
       <!-- 按键说明单独放一行：塞进表达式框会把「y = x²」挤成两行 -->
       <text class="t-help" style="font-size: 22px; width: 100%; text-align: center">{{desc}}</text>
+      <!-- 缩放：以视窗中心缩，两轴同比例，形状不走样 -->
       <div class="chips">
-        <div class="chip {{paintMode==='safe' ? 'chip-on' : ''}}" @click="setPaintMode('safe')">
-          <text class="t-chip" style="font-size: 27px">保守</text>
-        </div>
-        <div class="chip {{paintMode==='balanced' ? 'chip-on' : ''}}" @click="setPaintMode('balanced')">
-          <text class="t-chip" style="font-size: 27px">均衡</text>
-        </div>
-        <div class="chip {{paintMode==='fast' ? 'chip-on' : ''}}" @click="setPaintMode('fast')">
-          <text class="t-chip" style="font-size: 27px">激进</text>
-        </div>
+        <div class="chip" @click="zoomBy(0.5)"><text class="t-chip" style="font-size: 27px">−</text></div>
+        <div class="chip chip-on" @click="resetView"><text class="t-chip" style="font-size: 27px">{{zoomLbl}}</text></div>
+        <div class="chip" @click="zoomBy(2)"><text class="t-chip" style="font-size: 27px">＋</text></div>
         <text class="t-help" style="font-size: 22px; margin-left: 11px">{{paintNote}}</text>
       </div>
 
@@ -51,16 +46,9 @@
         <div class="ychip ychip-clr" @click="clearSlot"><text class="t-ychip t-clr">×</text></div>
       </div>
 
+      <!-- 图：canvas 一次画完（网格/轴线/刻度/5 条曲线）。旧版那套 div 竖条回退已废除 -->
       <div class="plotbox" style="width: {{w}}px; height: {{h}}px">
-        <!-- 真机支持 canvas：网格/轴线/刻度/曲线一次画完，不再往页面塞上千个节点 -->
         <canvas class="plotcv" id="plotCanvas" width="400" height="260"></canvas>
-        <div class="grid-h" if="{{!canvasOK}}" style="top: {{h}}px"></div>
-        <div class="grid-v" if="{{!canvasOK}}"></div>
-        <div class="axis" if="{{!canvasOK && hasAy}}" style="top: {{ay}}px"></div>
-        <div class="axis" if="{{!canvasOK && hasAx}}" style="left: {{ax}}px; width: 2px; height: {{h}}px"></div>
-        <div class="seg-line {{showDeriv ? 'seg-d' : ''}} {{$item.cls}}" for="{{segs}}" tid="i" style="left: {{$item.x}}px; top: {{$item.y}}px; height: {{$item.h}}px; width: {{$item.w}}px"></div>
-        <div class="marker" if="{{!canvasOK && hasMarker}}" style="left: {{mx}}px"></div>
-        <div class="mdot" if="{{!canvasOK && hasMarker}}" style="left: {{mpx}}px; top: {{mpy}}px"></div>
       </div>
 
       <text class="t-sub" style="font-size: 23px; width: 100%; text-align: center; margin-top: 7px; margin-bottom: 11px">{{info}}</text>
@@ -282,7 +270,8 @@
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
 import { saveKey, loadKey, dropKey } from '../../common/core/util.js'
-import { presets, plot, plotFn, tableFn, columnBars, niceRange, niceTicks } from '../../common/core/plot.js'
+import { presets, plot, plotFn, tableFn, niceRange, niceTicks } from '../../common/core/graph.js'
+import { zoomView } from '../../common/core/graph.js'
 import { formatNumber, parseExpr } from '../../common/core/calc.js'
 import { differentiate, astText, compileAst } from '../../common/core/calculus.js'
 import { descOf } from '../../common/core/keys.js'
@@ -324,7 +313,9 @@ function buildKeys() {
 
 export default {
   data: {
-    paintMode: 'balanced', paintNote: '',
+    paintNote: '',
+    view: null,        // 手动缩放后的视窗（null = 自动）
+    zoomLbl: '1×',
     nPoint: 120, nText: '120', nBuf: '', nEdit: false, nHint: '20~401 · 点按输入，越少越流畅',
     xEdit: false, xBuf: '',
     debTimer: 0, deferTimer: 0, pendingUpdate: false,
@@ -347,9 +338,6 @@ export default {
     slots: ['x^2', '', '', '', ''],
     slot: 0,
     derLine: '',
-    segs: [],          // 已经画出来的竖段
-    segsAll: [],       // 全部竖段（逐段显示用）
-    paintTimer: 0,
     infoFinal: '',
     dirty: false,
     desc: '',
@@ -410,10 +398,6 @@ export default {
     appGlobal.bind(this.$app)
     this.syncLink()
     const self0 = this
-    loadKey('ma_plot_mode', function (ok, v) {
-      if (ok && v) self0.paintMode = String(v)
-      self0.paintNote = '细节：' + self0.paintProfile().name + '（每曲线 ≤' + self0.paintProfile().cols + ' 段）'
-    })
     loadKey('ma_plot_n', function (ok, v) {
       const n = ok ? parseInt(v, 10) : NaN
       const p = isNaN(n) ? 120 : Math.max(20, Math.min(401, n))
@@ -493,12 +477,11 @@ export default {
     // 采样点数：87 → 401（内核上限）。点密了曲线才准，节点数不会跟着涨——
     // 下面按像素列聚合，一列只画一条竖段，最粗的曲线也只占"宽度"个节点。
     const opt = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H }
-    if (!this.yAuto) { opt.ymin = this.yminV; opt.ymax = this.ymaxV }
+    const fixedY = !!this.view
+    if (fixedY) { opt.ymin = this.view.ymin; opt.ymax = this.view.ymax }
+    else if (!this.yAuto) { opt.ymin = this.yminV; opt.ymax = this.ymaxV }
     let p = (this.showDeriv && dr.ok) ? plotFn(dr.f, opt) : plot(this.expr, opt)
     if (!p.ok) {
-      this.stopPaint()
-      this.segs = []
-      this.segsAll = []
       this.hasAx = false
       this.hasAy = false
       this.hasMarker = false
@@ -511,9 +494,6 @@ export default {
     // 曲线陡的地方自然变长，中间没采到样的地方（无定义/出视窗）自然断开。
     // 每条曲线都有列数上限，5 条一起画也不会把页面节点堆爆。
     // 每条曲线的列数预算：档位上限，且 5 条一起画时按总数 560 均分（宁可一起粗一点，也不要截掉尾部）
-    const cc = this.curveCount()
-    const budget = Math.max(24, Math.min(this.paintProfile().cols * (cc === 1 ? 2 : 1), Math.floor(560 / cc)))
-    this.paintNote = '细节：' + this.paintProfile().name + '（每曲线 ≤' + budget + ' 段）'
     // 其余四条：先各自采样，再把纵轴区间并成一条（不然 2x² 与 3x² 各自缩放后长得一模一样）
     const others = []
     for (let si = 0; si < 5; si++) {
@@ -526,14 +506,21 @@ export default {
     let mainP = p
     let mainDots = p.dots
     this.sharedY = ''
-    if (this.yAuto && others.length) {
+    if (this.yAuto && others.length && !fixedY) {
+      // 共用纵轴：只有当几条曲线"量级接近"时才并集。
+      // 否则 sin(x) 和 0.3x³ 一起画，前者会被压成一条直线 —— 这时退回按当前曲线定纵轴。
       let lo = p.ymin, hi = p.ymax
+      let smin = p.ymax - p.ymin, smax = smin
       for (let k = 0; k < others.length; k++) {
-        lo = Math.min(lo, others[k].p.ymin)
-        hi = Math.max(hi, others[k].p.ymax)
+        const q = others[k].p
+        lo = Math.min(lo, q.ymin)
+        hi = Math.max(hi, q.ymax)
+        const sp = q.ymax - q.ymin
+        if (sp > 1e-9) { smin = Math.min(smin, sp); smax = Math.max(smax, sp) }
       }
-      const nr = niceRange(lo, hi)
-      const opt2 = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H, ymin: nr[0], ymax: nr[1] }
+      const wide = smin > 1e-9 && smax / smin > 8
+      const nr = wide ? { lo: p.ymin, hi: p.ymax } : niceRange(lo, hi)
+      const opt2 = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H, ymin: nr.lo, ymax: nr.hi }
       const pm = (this.showDeriv && dr.ok) ? plotFn(dr.f, opt2) : plot(this.expr, opt2)
       if (pm.ok) {
         mainP = pm
@@ -542,7 +529,7 @@ export default {
           const ro2 = plot(others[k].expr, opt2)
           if (ro2.ok) others[k].p = ro2
         }
-        this.sharedY = brief(nr[0]) + '~' + brief(nr[1])
+        this.sharedY = wide ? '' : (brief(nr.lo) + '~' + brief(nr.hi))
       }
     }
     p = mainP
@@ -551,19 +538,11 @@ export default {
     for (let k = 0; k < others.length; k++) {
       this.curves.push({ ci: others[k].si + 1, dots: others[k].p.dots })
     }
-    // 先试 canvas：它能一次画完整张图，页面节点是 0
+    // canvas：一次画完整张图，页面里只有 1 个节点
     this.canvasOK = this.drawCanvas(p)
-    if (this.canvasOK) this.paintNote = '细节：canvas 直绘 · 每曲线 ' + this.nPoint + ' 点'
-    if (this.canvasOK) {
-      this.segsAll = []
-    } else {
-      this.segsAll = this.buildSegs(mainDots, curCls, budget)
-      for (let k = 0; k < others.length; k++) {
-        this.segsAll = this.segsAll.concat(this.buildSegs(others[k].p.dots, 'seg-c' + (others[k].si + 1), budget))
-      }
-      // 硬上限：页面节点数直接决定渲染指令数量，超了真机就会崩（哪怕档位选最激进）
-      if (this.segsAll.length > 560) this.segsAll = this.segsAll.slice(0, 560)
-    }
+    this.paintNote = this.canvasOK
+      ? ('canvas 直绘 · 每曲线 ' + this.nPoint + ' 点')
+      : 'canvas 不可用，本机无法画图'
     this.ax = p.ax === null ? 0 : p.ax
     this.ay = p.ay === null ? 0 : p.ay
     this.hasAx = p.ax !== null
@@ -611,11 +590,7 @@ export default {
     })) : []
   },
 
-  /**
-   * 采样点 → 竖条。真正的列合并/节点上限在 core/plot.js 的 columnBars 里，
-   * 这里只把页面状态（点数、连线开关、图高）传进去。
-   */
-  /** canvas 句柄：拿不到就返回 null，页面自动退回 div 画法 */
+  /** canvas 句柄：拿不到就返回 null（真机上 canvas 不可用时页面会给出提示） */
   cvCtx() {
     let cv = null
     try { cv = this.$element('plotCanvas') } catch (e) { cv = null }
@@ -723,19 +698,22 @@ export default {
           const sz = thick >= 3 ? 3 : 2
           for (let i = 0; i < dots.length; i++) {
             const d = dots[i]
-            if (d.px < -4 || d.px > w + 4 || d.py < -6000 || d.py > 6000) continue
+            if (d.px < -4 || d.px > w + 4 || d.py < 0 || d.py > h) continue
             ctx.fillRect(Math.round(d.px) - sz, Math.round(d.py) - sz, sz * 2, sz * 2)
           }
           continue
         }
         ctx.strokeStyle = col
         ctx.lineWidth = thick
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
         ctx.beginPath()
         let started = false
         let lx = 0
         for (let i = 0; i < dots.length; i++) {
           const d = dots[i]
-          if (d.px < -4 || d.px > w + 4 || d.py < -6000 || d.py > 6000) { started = false; continue }
+          // 出视窗的点直接断开：否则会在边框处留下一条贴边的竖线
+          if (d.px < -4 || d.px > w + 4 || d.py < 0 || d.py > h) { started = false; continue }
           if (started && d.px - lx > step * 2.6) started = false
           if (started) ctx.lineTo(d.px, d.py)
           else { ctx.moveTo(d.px, d.py); started = true }
@@ -757,56 +735,12 @@ export default {
     }
   },
 
-  buildSegs(dots, cls, maxCols) {
-    return columnBars(dots, {
-      w: W, height: this.h, nPoint: this.nPoint,
-      link: this.linkOn !== false, maxCols: maxCols, cls: cls
-    })
-  },
-
-  /**
-   * 分档：每条曲线最多画多少条竖条（=页面节点上限）。
-   * 以前这里控制"每批画几段、隔多久画下一批"，逐批 setData 会让渲染指令不断累加，
-   * 五条曲线时 op 从 354 一路涨到 2914，最后整页 0xC0000005 崩溃。
-   * 现在改成一次性渲染，档位只管节点预算。
-   */
-  paintProfile() {
-    const m = this.paintMode
-    if (m === 'safe') return { cols: 60, name: '保守' }
-    if (m === 'fast') return { cols: 120, name: '激进' }
-    return { cols: 96, name: '均衡' }
-  },
-
-  /** 该画几条曲线（当前槽 + 其余有内容的槽） */
-  curveCount() {
-    let n = 0
-    for (let i = 0; i < 5; i++) {
-      if (i === this.slot || String(this.slots[i] || '').trim()) n++
-    }
-    return Math.max(1, n)
-  },
-
-  setPaintMode(m) {
-    appGlobal.tap()
-    this.paintMode = m
-    saveKey('ma_plot_mode', m, null)
-    this.paintNote = '细节：' + this.paintProfile().name + '（每曲线 ≤' + this.paintProfile().cols + ' 段）'
-    this.update()
-  },
-
-  /** 一次性给全部竖条：不逐批刷，避免渲染指令堆积 */
+  /** 一次性上屏：canvas 已经画完，这里只把信息行刷出来 */
   startPaint() {
-    this.stopPaint()
-    this.segs = this.segsAll || []
     this.info = this.infoFinal || ''
   },
 
-  stopPaint() {
-    if (this.paintTimer) {
-      clearTimeout(this.paintTimer)
-      this.paintTimer = 0
-    }
-  },
+  stopPaint() {},
 
   /** 取点：算出 x、f(x)、f′(x)，并在图上标出来 */
   probe(f, df, p) {
@@ -856,6 +790,7 @@ export default {
     this.editing = true
     this.nEdit = false
     this.xEdit = false
+    this.dropView()
     this.refreshPretty()
     this.scheduleUpdate()
   },
@@ -872,6 +807,7 @@ export default {
     this.slots[this.slot] = ''
     this.expr = ''
     this.cur = 0
+    this.dropView()
     this.refreshPretty()
     this.update()
   },
@@ -915,8 +851,41 @@ export default {
   },
 
   /* ---------- 坐标轴范围：预设循环 + 自定义 ---------- */
-  xMin() { return this.custom ? this.xminV : -RANGES[this.range].k },
-  xMax() { return this.custom ? this.xmaxV : RANGES[this.range].k },
+  xMin() { return this.view ? this.view.xmin : (this.custom ? this.xminV : -RANGES[this.range].k) },
+  xMax() { return this.view ? this.view.xmax : (this.custom ? this.xmaxV : RANGES[this.range].k) },
+
+  /** 当前视窗：优先手动缩放，其次最近一次绘制结果，最后退回区间设置 */
+  curView() {
+    if (this.view) return this.view
+    const p = this.lastP
+    if (p && p.ok) return { xmin: p.xmin, xmax: p.xmax, ymin: p.ymin, ymax: p.ymax }
+    return { xmin: this.xMin(), xmax: this.xMax(), ymin: -10, ymax: 10 }
+  },
+
+  /** 以视窗中心等比缩放：0.5 = 看更大范围，2 = 放大 */
+  zoomBy(f) {
+    appGlobal.tap()
+    this.view = zoomView(this.curView(), f, 0.5, 0.5)
+    this.zoomLbl = this.zoomText()
+    this.syncRangeText()
+    this.update()
+  },
+
+  /** 当前缩放倍数（相对区间默认宽度） */
+  zoomText() {
+    if (!this.view) return '1×'
+    const base = this.custom ? (this.xmaxV - this.xminV) : 2 * RANGES[this.range].k
+    const r = (this.view.xmax - this.view.xmin) / (base || 1)
+    return (r >= 10 ? r.toFixed(0) : r >= 1 ? r.toFixed(1) : r.toFixed(2)) + '×'
+  },
+
+  resetView() {
+    appGlobal.tap()
+    this.view = null
+    this.zoomLbl = '1×'
+    this.syncRangeText()
+    this.update()
+  },
 
   syncRangeText() {
     this.xminText = brief(this.xMin())
@@ -1033,6 +1002,14 @@ export default {
   markDirty() {
     this.dirty = true
     this.info = '参数已修改，按「绘制」重画'
+    // 换函数/换区间后，上一张图的手动缩放不该继续生效
+    this.dropView()
+  },
+
+  /** 丢掉手动缩放，回到自动视窗 */
+  dropView() {
+    this.view = null
+    this.zoomLbl = '1×'
   },
 
   prevN() {
