@@ -149,3 +149,18 @@ export function record(kind, expr, result) {
     try { saveKey(KEY, JSON.stringify(list), null) } catch (e) { /* 存不下不影响计算 */ }
   })
 }
+
+/** 读某一类最近记录（最新在前，最多 20 条），供各页页内历史面板使用 */
+export function recent(kind, cb) {
+  load(function (list) {
+    const arr = []
+    const src = list || []
+    for (let i = 0; i < src.length; i++) {
+      const it = src[i]
+      if (!it || it.k !== kind || !it.e) continue
+      arr.push({ e: it.e, r: it.r || '', t: formatTs(it.ts) })
+      if (arr.length >= 20) break
+    }
+    if (cb) cb(arr)
+  })
+}

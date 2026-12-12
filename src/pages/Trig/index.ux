@@ -33,7 +33,7 @@
       <div class="trow" for="{{rows}}" tid="d">
         <text class="c-deg" style="font-size: 26px">{{$item.a}}</text>
         <text class="c-rad" style="font-size: 25px">{{$item.b}}</text>
-        <text class="c-ex {{$item.dim ? 'c-dim' : ''}}" style="font-size: 26px">{{$item.c}}</text>
+        <text class="c-ex {{$item.dim ? 'c-dim' : ''}}" style="font-size: 23px">{{$item.c}}</text>
         <text class="c-ap" style="font-size: 24px">{{$item.d}}</text>
       </div>
 
@@ -173,12 +173,12 @@ export default {
   .h-ex { color: #808080; width: 168px; }
   .h-ap { color: #808080; width: 92px; }
 
-  .trow { width: 100%; flex-direction: row; align-items: center; height: 44px; padding: 0 10px; }
-  .c-deg { color: #ffffff; width: 62px; }
-  .c-rad { color: #c8c8c8; width: 86px; }
-  .c-ex { color: #2ed49a; width: 168px; }
+  .trow { width: 100%; flex-direction: row; align-items: center; height: 46px; padding: 0 10px; }
+  .c-deg { color: #ffffff; width: 58px; }
+  .c-rad { color: #c8c8c8; width: 80px; }
+  .c-ex { color: #2ed49a; width: 190px; }
   .c-dim { color: #5a5a5a; }
-  .c-ap { color: #808080; width: 92px; }
+  .c-ap { color: #808080; width: 84px; }
 
   .ifwrap { width: 100%; flex-direction: column; }
   .t-help { color: #808080; font-size: 21px; width: 100%; margin-top: 10px; }

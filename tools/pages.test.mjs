@@ -198,11 +198,11 @@ test('新加的键位确实在某一行里（不是被漏掉的静态模板）',
 
 section('应用形态（v2.20.0：数学助手）')
 
-test('manifest 注册 10 个页（含历史与三角函数表），名称是数学助手', () => {
+test('manifest 注册 9 个页（含三角函数表），名称是数学助手', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
   assert.equal(manifest.name, '数学助手')
   const pages = Object.keys(manifest.router.pages).sort()
-  assert.deepEqual(pages, ['pages/About', 'pages/Calc', 'pages/Circuit', 'pages/Eq', 'pages/Fit', 'pages/History', 'pages/Home', 'pages/Mathlab', 'pages/Plot', 'pages/Trig'])
+  assert.deepEqual(pages, ['pages/About', 'pages/Calc', 'pages/Circuit', 'pages/Eq', 'pages/Fit', 'pages/Home', 'pages/Mathlab', 'pages/Plot', 'pages/Trig'])
   for (const g of ['pages/Chemistry', 'pages/Physics', 'pages/Biology']) {
     assert.ok(!manifest.router.pages[g], 'manifest 仍有 ' + g)
   }
@@ -216,18 +216,21 @@ test('首页只有「数学」与「工具」两个分区，电路图从工具�
     assert.ok(src.Home.indexOf(g) < 0, '首页仍有 ' + g)
   }
   assert.ok(src.Home.indexOf('>工具<') >= 0, '首页缺「工具」分区')
-  assert.ok(src.Home.indexOf('goHistory') >= 0, '首页缺历史入口')
   assert.ok(src.Home.indexOf('goTrig') >= 0, '首页缺三角函数表入口')
 })
 
-test('历史与三角函数表两页已就位，并共用统一历史内核', () => {
-  assert.ok(src.History && src.History.indexOf('ma_hist_back') >= 0, '历史页应写回填中转槽')
-  assert.ok(src.History.indexOf('common/core/hist.js') >= 0, '历史页应使用 hist.js')
+test('历史改为各页子级面板，不再有独立历史页', () => {
+  assert.ok(!src.History, '独立历史页应已删除')
+  assert.ok(!fs.existsSync(path.join(PAGES, 'History')), 'History 目录应已删除')
   assert.ok(src.Trig && src.Trig.indexOf('common/core/trig.js') >= 0, '三角函数页应使用 trig.js')
-  // 五个入口页都要能读回 ma_hist_back，否则历史点进去不会回填
+  // 五个入口页各自带整屏覆盖层面板，形态与计算器一致
   for (const n of ['Calc', 'Eq', 'Mathlab', 'Fit', 'Plot']) {
-    assert.ok(src[n].indexOf('ma_hist_back') >= 0, n + ' 页缺少 ma_hist_back 回填')
-    assert.ok(src[n].indexOf('takeBack') >= 0, n + ' 页缺少 takeBack 方法')
+    assert.ok(src[n].indexOf('<div class="hist"') >= 0, n + ' 页缺历史面板')
+    assert.ok(src[n].indexOf('if="{{histOn}}"') >= 0, n + ' 页面板缺显示开关')
+    assert.ok(src[n].indexOf('recent(') >= 0, n + ' 页未读本页历史')
+    assert.ok(src[n].indexOf('openHist') >= 0, n + ' 页缺 openHist')
+    assert.ok(src[n].indexOf('ma_hist_back') < 0, n + ' 页仍有跨页中转槽')
+    assert.ok(src[n].indexOf('takeBack') < 0, n + ' 页仍有 takeBack')
   }
 })
 
