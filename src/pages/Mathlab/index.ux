@@ -92,7 +92,7 @@ export default {
     opChips: [],
     limitPick: false,
     hist: [],
-    histOn: false
+    histOn: false,
     pendingFor: ''
   },
 

@@ -75,7 +75,7 @@ export default {
     models: [],
     rows: [],
     hist: [],
-    histOn: false
+    histOn: false,
     res: { ok: false, err: '' }
   },
 

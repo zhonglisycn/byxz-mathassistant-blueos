@@ -3,6 +3,8 @@
 set -e
 cd "$(dirname "$0")/.."
 
+node tools/check-syntax.mjs
+
 TESTS=$(ls tools/*.test.mjs 2>/dev/null || true)
 if [ -z "$TESTS" ]; then echo "没有找到测试文件"; exit 0; fi
 

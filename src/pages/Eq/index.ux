@@ -95,7 +95,7 @@ export default {
     lines: [],
     exactFirst: false,
     hist: [],
-    histOn: false
+    histOn: false,
     steps: []
   },
 

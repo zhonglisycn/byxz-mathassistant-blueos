@@ -390,7 +390,7 @@ export default {
     mx: 0,
     mpx: 0,
     hist: [],
-    histOn: false
+    histOn: false,
     mpy: 0
   },
 
