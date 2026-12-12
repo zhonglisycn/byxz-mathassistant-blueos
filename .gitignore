@@ -40,3 +40,7 @@ CON
 PRN
 AUX
 NUL
+
+# 临时脚本/预览
+.tmp/
+.push_sha

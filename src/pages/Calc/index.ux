@@ -198,7 +198,7 @@ export default {
       return
     }
     const r = evaluate(this.expr, { deg: appGlobal.degOn() })
-    this.echo = r.ok ? ((this.exact && this.full) ? ('= ' + displayResult(r, true, true)) : clipText('= ' + displayResult(r, this.exact, this.full), LIMITS.calcShow)) : ''
+    this.echo = r.ok ? ((this.exact && this.full) ? ('= ' + displayResult(r, true, true, this.expr)) : clipText('= ' + displayResult(r, this.exact, this.full, this.expr), LIMITS.calcShow)) : ''
   },
 
   estimateFactDigits(n) {
@@ -348,14 +348,14 @@ export default {
       this.lastPlain = ''
       this.sciOn = false
       this.expr = displayResult(r, false)
-      this.shown = (this.exact && this.full) ? displayResult(r, true, true) : clipText(displayResult(r, this.exact, this.full), LIMITS.calcShow)
+      this.shown = (this.exact && this.full) ? displayResult(r, true, true, src) : clipText(displayResult(r, this.exact, this.full, src), LIMITS.calcShow)
     } else {
       this.lastSrc = src
       this.lastVal = r.re
       this.lastPlain = displayResult(r, false)
       this.sciOn = false
       this.expr = this.lastPlain
-      this.shown = (this.exact && this.full) ? displayResult(r, true, true) : clipText(displayResult(r, this.exact, this.full), LIMITS.calcShow)
+      this.shown = (this.exact && this.full) ? displayResult(r, true, true, src) : clipText(displayResult(r, this.exact, this.full, src), LIMITS.calcShow)
     }
     this.cur = this.expr.length
     this.echo = ''

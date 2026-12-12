@@ -40,6 +40,7 @@ import {
   evalText, simplifyText, expandText, factorText, solveText, deriveText, limitText
 } from '../../common/core/algebra.js'
 import { saveKey } from '../../common/core/util.js'
+import { displaySurd } from '../../common/core/calc.js'
 import * as K from '../../common/core/keypad.js'
 
 const KEY_ROWS = (() => {
@@ -163,7 +164,7 @@ export default {
   doOp(k) {
     let text = '', kind = ''
     try {
-      if (k === 'eval') { kind = '求值'; text = evalText(this.src) }
+      if (k === 'eval') { kind = '求值'; text = this.surdText(this.src, evalText(this.src)) }
       else if (k === 'simplify') { kind = '化简'; text = simplifyText(this.src, 'x') }
       else if (k === 'expand') { kind = '展开'; text = expandText(this.src, 'x') }
       else if (k === 'factor') { kind = '因式分解'; text = factorText(this.src, 'x') }
@@ -180,6 +181,14 @@ export default {
       this.res = { kind: kind || '算不了', text: e.message, cls: 'out-bad' }
       this.hint = '换个写法再试，或者先「化简」看看式子长什么样'
     }
+  },
+
+  // 结果还能化简成根式时换成化简写法（√8 → 2√2、1/√2 → √2/2）；否则原样返回
+  surdText(src, text) {
+    const v = Number(text)
+    if (!isFinite(v)) return text
+    const st = displaySurd(src, v)
+    return st === null ? text : st
   },
 
   runLimit(t) {

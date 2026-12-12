@@ -385,6 +385,7 @@ export default {
     this.cur = this.expr.length
     this.refreshPretty()
     this.dirty = true
+    this.sceneKey = ''
     this.info = '按「绘制」生成图像'
     // 首次进页时 canvas 往往还没挂载完：稍后再试一次，让它一进来就有画面
     this._boot = setTimeout(() => {
@@ -397,6 +398,8 @@ export default {
     // 每次进页都重新接宿主：设置页改的开关立刻生效
     appGlobal.bind(this.$app)
     this.syncLink()
+    // 回到本页时 canvas 可能被重建：让同键复用失效，重画一次
+    this.sceneKey = ''
     const self0 = this
     loadKey('ma_plot_n', function (ok, v) {
       const n = ok ? parseInt(v, 10) : NaN
@@ -474,6 +477,17 @@ export default {
     this.derLine = dr.ok ? ('f′(x) = ' + dr.text) : ('f′(x)：' + dr.err)
 
     const xmin = this.xMin(), xmax = this.xMax()
+    // 同键复用（热补丁）：缩放、切槽、开关共用纵轴、改点数这些动作都会把
+    // doUpdateCore 再跑一遍。影响画面的输入全进键里，命中就直接收工，
+    // 不再把 5 条曲线各采样两遍（共用纵轴时最多 10 次 plot）。
+    const sceneKey = [this.expr, this.showDeriv ? 1 : 0, this.yAuto ? 1 : 0,
+      this.view ? (this.view.ymin + ',' + this.view.ymax) : '',
+      this.yminV, this.ymaxV, this.nPoint, this.slot, xmin, xmax].join('|')
+      + '#' + this.slots.join('\u0001')
+    if (this.sceneKey === sceneKey && this.lastP) {
+      this.info = this.infoFinal || ''
+      return
+    }
     // 采样点数：87 → 401（内核上限）。点密了曲线才准，节点数不会跟着涨——
     // 下面按像素列聚合，一列只画一条竖段，最粗的曲线也只占"宽度"个节点。
     const opt = { xmin: xmin, xmax: xmax, n: this.nPoint, w: W, h: H }
@@ -555,6 +569,7 @@ export default {
     this.labOL = Math.max(0, this.ax - 24)
     this.labOT = Math.max(0, Math.min(H - 16, this.ay + 1))
     this.lastP = p
+    this.sceneKey = sceneKey
     this.syncRangeText()
     this.infoFinal = 'x ' + brief(p.xmin) + '~' + brief(p.xmax) + '　y ' + brief(p.ymin) + '~' + brief(p.ymax) + '　' + p.sampled + ' 点'
       + (this.sharedY ? ('　共用纵轴 ' + this.sharedY) : '')

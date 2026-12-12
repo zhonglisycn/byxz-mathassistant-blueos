@@ -572,5 +572,28 @@ test('循环节：循环节过长时不硬写', () => {
   assert.ok(t.indexOf('(') < 0, t)
 })
 
+section('根式精确形式（热补丁 displaySurd）')
+test('√8 仍是 2√2', function () {
+  assert.equal(C.displayResult(C.evaluate('√8'), true, false), '2√2')
+})
+test('√2+√8 合并成 3√2', function () {
+  assert.equal(C.displayResult(C.evaluate('√2+√8'), true, false, '√2+√8'), '3√2')
+})
+test('1/√2 有理化成 √2/2', function () {
+  assert.equal(C.displayResult(C.evaluate('1/√2'), true, false, '1/√2'), '√2/2')
+})
+test('(1+√5)/2 不再退化成有理逼近', function () {
+  assert.equal(C.displayResult(C.evaluate('(1+√5)/2'), true, false, '(1+√5)/2'), '(1 + √5)/2')
+})
+test('纯数值式子不被根式改写', function () {
+  assert.equal(C.displayResult(C.evaluate('1+2*3'), true, false, '1+2*3'), '7')
+})
+test('AST 缓存命中后结果不变', function () {
+  const a0 = C.evaluate('2^10+√16')
+  const a1 = C.evaluate('2^10+√16')
+  assert.equal(a0.value, a1.value)
+  assert.ok(C.cacheCount() >= 1)
+})
+
 console.log('\n' + (results.length - failed.length) + '/' + results.length + ' 通过')
 if (failed.length) process.exit(1)

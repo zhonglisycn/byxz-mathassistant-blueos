@@ -27,9 +27,37 @@
 
 import { isC, toC, norm, cAdd, cSub, cMul, cDiv, cNeg, cAbs, cSqrt, cLn, cExp, cPow, fmtComplex } from './complex.js'
 import { LIMITS } from './limits.js'
+import { parseExact as surdParse } from './surd.js'
 
 const PI = Math.PI
 const E = Math.E
+
+/* 编译缓存（热补丁）：计算器每按一个键都会把同一个式子重新算一遍，
+   词法+语法解析占了其中大头。AST 是不可变的，命中即复用，
+   上限 64 条，超出按"最久没被用到"淘汰。 */
+const AST_CACHE = new Map()
+const AST_CACHE_MAX = 64
+
+function parseSrc(src) {
+  const key = String(src)
+  const hit = AST_CACHE.get(key)
+  if (hit !== undefined) {
+    // 重新插入一次，让 Map 的插入顺序近似 LRU
+    AST_CACHE.delete(key)
+    AST_CACHE.set(key, hit)
+    return hit
+  }
+  const ast = parse(tokenize(src))
+  if (AST_CACHE.size >= AST_CACHE_MAX) {
+    const oldest = AST_CACHE.keys().next()
+    if (!oldest.done) AST_CACHE.delete(oldest.value)
+  }
+  AST_CACHE.set(key, ast)
+  return ast
+}
+
+/** 当前缓存条数（测试与调试用，正常业务不需要） */
+export function cacheCount() { return AST_CACHE.size }
 
 /* ------------------------------------------------------------------ */
 /* 词法                                                               */
@@ -1034,7 +1062,7 @@ export function evaluate(src, opts) {
   const o = opts || {}
   try {
     if (!String(src).trim()) return { ok: false, err: '还没有输入算式' }
-    const ast = parse(tokenize(src))
+    const ast = parseSrc(src)
     const v = evalAst(ast, { deg: o.deg })
     // 超大阶乘（171! 起）：数字类型放不下，直接把精确串带出去交给显示层
     if (isBig(v)) {
@@ -1072,7 +1100,7 @@ export function compile(src, opts) {
   const o = opts || {}
   let ast
   try {
-    ast = parse(tokenize(src))
+    ast = parseSrc(src)
   } catch (err) {
     return { ok: false, err: (err && err.message) ? err.message : '算式有误' }
   }
@@ -1196,6 +1224,24 @@ function rational(val, maxDen, tol) {
   return [bestA / g, bestB / g]
 }
 
+/**
+ * 根式精确形式（热补丁扩增，2.20.0fix.1）：
+ * 把整条算式当成「二次根式的四则」再解析一次，化简后与 calc 的数值结果对拍，
+ * 一致且确实含根号才返回文本（√8 → 2√2、√2+√8 → 3√2、1/√2 → √2/2）。
+ * 对不上或有非根式成分时返回 null，调用方原路返回旧显示，不影响既有行为。
+ */
+export function displaySurd(src, value) {
+  if (src === null || src === undefined) return null
+  if (typeof value !== 'number' || !isFinite(value)) return null
+  const r = surdParse(String(src))
+  if (!r || !r.ok) return null
+  const t = r.text
+  if (typeof t !== 'string' || t.indexOf('√') < 0) return null
+  const tol = 1e-9 * Math.max(1, Math.abs(value))
+  if (Math.abs(r.num - value) > tol) return null
+  return t
+}
+
 /** 计算器显示：默认普通形式，开启精确模式时优先精确形式 */
 export function display(v, exact) {
   if (exact) {
@@ -1212,6 +1258,9 @@ export function display(v, exact) {
  */
 export function exactToNumber(s) {
   if (s === null || s === undefined) return null
+  // 先让根式内核认一次（3√2、(1+√5)/2 这类旧实现认不出的写法）
+  const sq = surdParse(String(s))
+  if (sq && sq.ok) return sq.num
   let t = String(s).trim().replace(/−/g, '-').replace(/\s+/g, '')
   if (!t || t.indexOf('i') >= 0) return null
   let sign = 1
@@ -1342,7 +1391,7 @@ function exactPart(v, exactMode) {
 }
 
 /** 结果格式化：支持复数与精确模式（优先用有理数精确值） */
-export function displayResult(res, exactMode, full) {
+export function displayResult(res, exactMode, full, src) {
   if (!res) return ''
   if (!res.ok) return res.err || '计算错误'
   // 超大阶乘：位数不多（≤40 位）时给完整整数，否则给科学计数法，精确模式补上位数
@@ -1367,6 +1416,10 @@ export function displayResult(res, exactMode, full) {
       const c = cycleText(Number(m[1]), Number(m[2]))
       if (c && c.indexOf('(') >= 0) return c
     }
+  }
+  if (exactMode && src !== undefined && src !== null && typeof res.re === 'number') {
+    const st = displaySurd(src, res.re)
+    if (st !== null) return st
   }
   if (exactMode && res.exact) {
     const s = String(res.exact)
