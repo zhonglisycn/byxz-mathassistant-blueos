@@ -1,8 +1,8 @@
 {
   "package": "com.byxz.mathassistant",
   "name": "数学助手",
-  "versionName": "2.21.0",
-  "versionCode": 249,
+  "versionName": "2.21.0fix.1",
+  "versionCode": 250,
   "appCategory": [
     "utilities"
   ],

@@ -61,6 +61,9 @@
       </div>
 
             <div class="pad" if="{{!solved && free}}">
+              <div class="pill" @click="solve">
+                <text class="t-pill" style="font-size: 31px">求解</text>
+              </div>
               <div class="prow" for="{{eqKeys}}" tid="r">
                 <div class="key" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
                   <text class="{{$item.cls}}" style="color: {{$item.color}}">{{$item.txt}}</text>
@@ -69,34 +72,14 @@
             </div>
 
       <div class="pad" if="{{!solved && !free}}">
-      <div class="prow">
-        <div class="key" @click="tap('7')"><text class="t-key" style="color: #ffffff">7</text></div>
-        <div class="key" @click="tap('8')"><text class="t-key" style="color: #ffffff">8</text></div>
-        <div class="key" @click="tap('9')"><text class="t-key" style="color: #ffffff">9</text></div>
-        <div class="key" @click="tap('←')"><text class="t-icon" style="color: #ffffff">←</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('4')"><text class="t-key" style="color: #ffffff">4</text></div>
-        <div class="key" @click="tap('5')"><text class="t-key" style="color: #ffffff">5</text></div>
-        <div class="key" @click="tap('6')"><text class="t-key" style="color: #ffffff">6</text></div>
-        <div class="key" @click="tap('C')"><text class="t-key" style="color: #ff3838">C</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('1')"><text class="t-key" style="color: #ffffff">1</text></div>
-        <div class="key" @click="tap('2')"><text class="t-key" style="color: #ffffff">2</text></div>
-        <div class="key" @click="tap('3')"><text class="t-key" style="color: #ffffff">3</text></div>
-        <div class="key" @click="tap('−')"><text class="t-key" style="color: #ffffff">−</text></div>
-      </div>
-      <div class="prow">
-        <div class="key" @click="tap('0')"><text class="t-key" style="color: #ffffff">0</text></div>
-        <div class="key" @click="tap('.')"><text class="t-key" style="color: #ffffff">.</text></div>
-        <div class="key" @click="tap('+')"><text class="t-key" style="color: #ffffff">+</text></div>
-        <div class="key" @click="tap('')"><text class="t-key" style="color: #ffffff"></text></div>
-      </div>
-      </div>
-
-      <div class="pill" if="{{!solved}}" @click="solve">
-        <text class="t-pill" style="font-size: 31px">求解</text>
+        <div class="pill" @click="solve">
+          <text class="t-pill" style="font-size: 31px">求解</text>
+        </div>
+        <div class="prow" for="{{numKeys}}" tid="n">
+          <div class="key" for="{{$item.keys}}" tid="k" @click="tap($item.txt)">
+            <text class="{{$item.cls}}" style="color: {{$item.color}}">{{$item.txt}}</text>
+          </div>
+        </div>
       </div>
       <div class="pill pill-quiet" if="{{solved}}" @click="edit">
         <text class="t-pill" style="font-size: 31px">改参数</text>
@@ -187,10 +170,9 @@ function buildKeys(free, sysMode) {
 
 const APPEND = K.APPEND
 
-/** 方程页的自由方程键盘：代数键盘 + 变量/绝对值/分号一行 */
+/** 键盘行只从 common/core/keypad.js 取（页面不再自己拼行，避免重复键与多行把胶囊挤下去） */
 function buildEqKeys() {
-  // 顶部固定一行编辑键（◀ ← C ▶），与计算器/图像页一致
-  return K.toRows([K.EDIT_ROW].concat(K.ALG_ROWS, [[['x', 'var'], ['|x|', 'fx'], ['；', 'br']]]))
+  return K.toRows(K.EQ_ROWS)
 }
 
 export default {
@@ -205,6 +187,7 @@ export default {
     form: '',
     fields: [],
     eqKeys: [],
+    numKeys: [],
     curKey: '',
     keys: [],
     text: '2x+3=7',
@@ -222,6 +205,7 @@ export default {
   onInit() {
     this.picking = true
     this.eqKeys = buildEqKeys()
+    this.numKeys = K.toRows(K.NUM_ROWS)
     appGlobal.bind(this.$app)
   },
 

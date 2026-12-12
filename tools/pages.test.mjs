@@ -83,7 +83,10 @@ test('ⁿ√ / ↑ / , / | 进了键盘，且只保留一个 ↑ 按钮', () => 
   assert.ok(el.indexOf('↑') >= 0, 'Eq 缺 ↑ 键')
   assert.ok(el.indexOf(',') >= 0, 'Eq 缺逗号键')
   assert.ok(src.Eq.indexOf('eqKeys') >= 0, 'Eq 模板应渲染共享键盘数据')
-  assert.ok(src.Eq.indexOf("['|x|', 'fx']") >= 0 || src.Eq.indexOf('|x|') >= 0, '方程页应有 |x| 键')
+  // 2.21.0fix.1：方程页不再自己拼键行，|x| 由 ALG_ROWS 提供、整页改用 K.EQ_ROWS
+  assert.ok(src.Eq.indexOf('K.EQ_ROWS') >= 0, '方程页应从 keypad 的 EQ_ROWS 取行')
+  const eqAll = keypadBlock('ALG_ROWS').match(/\['([^']+)'/g) || []
+  assert.ok(eqAll.map(x => x.slice(2, -1)).indexOf('|x|') >= 0, '代数键盘应有 |x| 键')
   assert.ok(pl.indexOf('|') >= 0, '图像页应有 | 键')
 })
 
@@ -228,7 +231,10 @@ test('关于页不再有理科字号，标题与日志已更新', () => {
   assert.ok(src.About.indexOf('prevFs') < 0 && src.About.indexOf('nextFs') < 0, '关于页仍有字号切换')
   assert.ok(src.About.indexOf('理科页字号') < 0, '关于页仍有理科页字号')
   assert.ok(src.About.indexOf('数学助手') >= 0, '关于页标题未改名')
-  assert.ok(src.About.indexOf("'2.20.0") >= 0, '关于页日志缺本版说明')
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+  const ver = String(pkg.version || '')
+  assert.ok(ver.length > 3, 'package.json 版本异常')
+  assert.ok(src.About.indexOf(ver) >= 0, '关于页日志缺本版说明：' + ver)
 })
 
 test('电路图页保留，且入口在首页工具区', () => {

@@ -43,7 +43,7 @@ import { saveKey } from '../../common/core/util.js'
 import { displaySurd } from '../../common/core/calc.js'
 import * as K from '../../common/core/keypad.js'
 
-const KEY_ROWS = (() => {
+const SOLVE_ROWS = (() => {
   // 与计算器/方程页同一套键盘：顶部编辑行 + 代数键区
   // 第 7 行（|x| x² x³ 1/x）里的 1/x 换成 x —— 数学求解的变量是 x，必须能打出来
   const alg = K.ALG_ROWS.map((row, i) =>
@@ -85,7 +85,7 @@ export default {
   },
 
   buildKeys() {
-    this.rows = K.toRows(KEY_ROWS)
+    this.rows = K.toRows(SOLVE_ROWS)
   },
 
   buildOps() {
