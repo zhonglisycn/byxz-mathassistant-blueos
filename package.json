@@ -1,6 +1,6 @@
 {
   "name": "gt2-math",
-  "version": "2.23.0fix.1",
+  "version": "2.23.1",
   "packageManager": "pnpm@^9.9.0",
   "description": "数学助手（vivo WATCH GT 2 移植版）：计算器 / 数学求解 / 方程求解 / 函数图像 / 根据点求函数 / 电路图",
   "scripts": {
