@@ -37,7 +37,15 @@
       <div class="row" @click="goEq">
         <div class="row-main">
           <text class="row-title" style="font-size: 31px">方程求解</text>
-          <text class="row-sub" style="font-size: 23px">一次 · 二次 · 联立</text>
+          <text class="row-sub" style="font-size: 23px">自由写式子 · 精确根 · 联立</text>
+        </div>
+        <text class="row-go t-icon">›</text>
+      </div>
+
+      <div class="row" @click="goTrig">
+        <div class="row-main">
+          <text class="row-title" style="font-size: 31px">三角函数表</text>
+          <text class="row-sub" style="font-size: 23px">六个函数 · 特殊角 · 精确值</text>
         </div>
         <text class="row-go t-icon">›</text>
       </div>
@@ -59,6 +67,14 @@
       </div>
 
       <text class="sec" style="font-size: 23px">工具</text>
+
+      <div class="row" @click="goHistory">
+        <div class="row-main">
+          <text class="row-title" style="font-size: 31px">历史</text>
+          <text class="row-sub" style="font-size: 23px">算过的式子 · 按种类筛选</text>
+        </div>
+        <text class="row-go t-icon">›</text>
+      </div>
 
       <div class="row" @click="goCircuit">
         <div class="row-main">
@@ -104,6 +120,8 @@ export default {
   goMathlab() { appGlobal.tap(); router.push({ uri: 'pages/Mathlab' }) },
   goPlot() { appGlobal.tap(); router.push({ uri: 'pages/Plot' }) },
   goFit() { appGlobal.tap(); router.push({ uri: 'pages/Fit' }) },
+  goTrig() { appGlobal.tap(); router.push({ uri: 'pages/Trig' }) },
+  goHistory() { appGlobal.tap(); router.push({ uri: 'pages/History' }) },
   goCircuit() { appGlobal.tap(); router.push({ uri: 'pages/Circuit' }) },
   goAbout() { appGlobal.tap(); router.push({ uri: 'pages/About' }) }
 }

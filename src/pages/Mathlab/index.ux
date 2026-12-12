@@ -39,8 +39,9 @@ import appGlobal from '../../common/core/app.js'
 import {
   evalText, simplifyText, expandText, factorText, solveText, deriveText, limitText
 } from '../../common/core/algebra.js'
-import { saveKey } from '../../common/core/util.js'
+import { saveKey, loadKey, dropKey } from '../../common/core/util.js'
 import { displaySurd } from '../../common/core/calc.js'
+import { record } from '../../common/core/hist.js'
 import * as K from '../../common/core/keypad.js'
 
 const SOLVE_ROWS = (() => {
@@ -82,6 +83,27 @@ export default {
     this.buildKeys()
     this.buildOps()
     this.syncShown()
+  },
+
+  onShow() {
+    // 从历史页点回来时回填
+    appGlobal.bind(this.$app)
+    this.takeBack()
+  },
+
+  // History 页点条目后写回 ma_hist_back：进页读一次、读完清掉
+  takeBack() {
+    const self = this
+    loadKey('ma_hist_back', function (ok, v) {
+      if (!ok || !v) return
+      dropKey('ma_hist_back', null)
+      let it = null
+      try { it = JSON.parse(v) } catch (e) { return }
+      if (!it || it.k !== 'solve' || !it.e) return
+      self.src = it.e
+      self.pos = it.e.length
+      self.syncShown()
+    })
   },
 
   buildKeys() {
@@ -176,6 +198,7 @@ export default {
         text = solveText(this.src.slice(0, i), this.src.slice(i + 1), 'x')
       }
       this.res = { kind: kind, text: text, cls: 'out-good' }
+      record('solve', this.src, kind + '：' + text)
       this.hint = '点「画图」把它交给函数图像页'
     } catch (e) {
       this.res = { kind: kind || '算不了', text: e.message, cls: 'out-bad' }

@@ -110,10 +110,11 @@ test('ⁿ√ 键插入 root(（参数用逗号）', () => {
 
 section('输入上限接到页面（内部不截断）')
 
-test('三个页面都用 limits.js 的 fits() 而不是旧硬编码', () => {
+test('三页的输入上限都走 limits.js 的 fits()（方程页已无系数输入）', () => {
   assert.ok(src.Calc.indexOf("fits('calcExpr'") >= 0)
   assert.ok(src.Eq.indexOf("fits('freeEq'") >= 0)
-  assert.ok(src.Eq.indexOf("fits('coef'") >= 0)
+  // 2.21.1：方程页按用户要求只保留自由式子，系数表单连同它的 coef 上限一起去掉
+  assert.ok(src.Eq.indexOf("fits('coef'") < 0, '系数表单已移除，不应再用 coef 上限')
   assert.ok(src.Plot.indexOf("fits('plotExpr'") >= 0)
   assert.ok(src.Calc.indexOf('length < 160') < 0, '旧的 160 上限应删掉')
   assert.ok(src.Eq.indexOf('length < 48') < 0, '旧的 48 上限应删掉')
@@ -197,11 +198,11 @@ test('新加的键位确实在某一行里（不是被漏掉的静态模板）',
 
 section('应用形态（v2.20.0：数学助手）')
 
-test('manifest 只注册 8 个页，名称是数学助手', () => {
+test('manifest 注册 10 个页（含历史与三角函数表），名称是数学助手', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
   assert.equal(manifest.name, '数学助手')
   const pages = Object.keys(manifest.router.pages).sort()
-  assert.deepEqual(pages, ['pages/About', 'pages/Calc', 'pages/Circuit', 'pages/Eq', 'pages/Fit', 'pages/Home', 'pages/Mathlab', 'pages/Plot'])
+  assert.deepEqual(pages, ['pages/About', 'pages/Calc', 'pages/Circuit', 'pages/Eq', 'pages/Fit', 'pages/History', 'pages/Home', 'pages/Mathlab', 'pages/Plot', 'pages/Trig'])
   for (const g of ['pages/Chemistry', 'pages/Physics', 'pages/Biology']) {
     assert.ok(!manifest.router.pages[g], 'manifest 仍有 ' + g)
   }
@@ -215,6 +216,25 @@ test('首页只有「数学」与「工具」两个分区，电路图从工具�
     assert.ok(src.Home.indexOf(g) < 0, '首页仍有 ' + g)
   }
   assert.ok(src.Home.indexOf('>工具<') >= 0, '首页缺「工具」分区')
+  assert.ok(src.Home.indexOf('goHistory') >= 0, '首页缺历史入口')
+  assert.ok(src.Home.indexOf('goTrig') >= 0, '首页缺三角函数表入口')
+})
+
+test('历史与三角函数表两页已就位，并共用统一历史内核', () => {
+  assert.ok(src.History && src.History.indexOf('ma_hist_back') >= 0, '历史页应写回填中转槽')
+  assert.ok(src.History.indexOf('common/core/hist.js') >= 0, '历史页应使用 hist.js')
+  assert.ok(src.Trig && src.Trig.indexOf('common/core/trig.js') >= 0, '三角函数页应使用 trig.js')
+  // 五个入口页都要能读回 ma_hist_back，否则历史点进去不会回填
+  for (const n of ['Calc', 'Eq', 'Mathlab', 'Fit', 'Plot']) {
+    assert.ok(src[n].indexOf('ma_hist_back') >= 0, n + ' 页缺少 ma_hist_back 回填')
+    assert.ok(src[n].indexOf('takeBack') >= 0, n + ' 页缺少 takeBack 方法')
+  }
+})
+
+test('方程页只保留自由式子，不再有系数表单', () => {
+  assert.ok(src.Eq.indexOf('picking') < 0, '方程页仍有多形态选择屏')
+  assert.ok(src.Eq.indexOf('FORMS') < 0, '方程页仍有系数表单定义')
+  assert.ok(src.Eq.indexOf('K.EQ_ROWS') >= 0, '方程页键盘应来自共享 EQUAL 键表')
 })
 
 test('三科页面与专属数据/内核都已移除', () => {

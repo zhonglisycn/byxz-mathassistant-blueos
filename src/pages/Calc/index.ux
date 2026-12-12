@@ -69,6 +69,7 @@ import { saveKey, loadKey, dropKey } from '../../common/core/util.js'
 import { evaluate, displayResult, createFactorialJob } from '../../common/core/calc.js'
 import { descOf } from '../../common/core/keys.js'
 import { LIMITS, fits, clipText } from '../../common/core/limits.js'
+import { record, load as histLoad, save as histSave, clear as histClear } from '../../common/core/hist.js'
 import * as K from '../../common/core/keypad.js'
 
 // 布局：整屏上下滑动，四则运算与特殊计算都排在同一套键盘里（与原版一致），
@@ -119,12 +120,21 @@ export default {
     appGlobal.bind(this.$app)
     this.syncMode()
     const self0 = this
-    loadKey('ma_calc_hist', function (ok, v) {
-      if (!ok || !v) return
-      try {
-        const a = JSON.parse(v)
-        if (a && a.length) self0.hist = a.slice(0, 20)
-      } catch (e) { /* 脏数据就当没有 */ }
+    // 统一历史（ma_hist）优先；旧版的 ma_calc_hist 自动搬一次，面板照旧可用
+    histLoad(function (list) {
+      const arr = (list || []).filter(function (x) { return x.k === 'calc' }).slice(0, 20)
+        .map(function (x) { return { e: x.e, r: x.r } })
+      if (arr.length) { self0.hist = arr; return }
+      loadKey('ma_calc_hist', function (ok, v) {
+        if (!ok || !v) return
+        let a = null
+        try { a = JSON.parse(v) } catch (e) { return }
+        if (!a || !a.length) return
+        self0.hist = a.slice(0, 20)
+        for (let i = a.length - 1; i >= 0; i--) {
+          if (a[i] && a[i].e && a[i].r) record('calc', a[i].e, a[i].r)
+        }
+      })
     })
   },
 
@@ -137,6 +147,7 @@ export default {
     if (top && top.e === src && top.r === res) return
     const arr = [{ e: src, r: res }].concat(this.hist).slice(0, 20)
     this.hist = arr
+    record('calc', src, res)
     try { saveKey('ma_calc_hist', JSON.stringify(arr), null) } catch (err) { /* 存不下不影响算 */ }
   },
 
@@ -146,6 +157,7 @@ export default {
   clearHist() {
     appGlobal.tap()
     this.hist = []
+    histLoad(function (list) { histSave(histClear(list || [], 'calc'), null) })
     try { saveKey('ma_calc_hist', '[]', null) } catch (e) { /* 同上 */ }
   },
 
@@ -164,6 +176,22 @@ export default {
     appGlobal.bind(this.$app)
     this.syncMode()
     this.refresh()
+    this.takeBack()
+  },
+
+  // History 页点条目后写回 ma_hist_back：进页读一次、读完清掉
+  takeBack() {
+    const self = this
+    loadKey('ma_hist_back', function (ok, v) {
+      if (!ok || !v) return
+      dropKey('ma_hist_back', null)
+      let it = null
+      try { it = JSON.parse(v) } catch (e) { return }
+      if (!it || it.k !== 'calc' || !it.e) return
+      self.expr = it.e
+      self.cur = it.e.length
+      self.refresh()
+    })
   },
 
   syncMode() {

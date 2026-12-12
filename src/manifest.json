@@ -1,8 +1,8 @@
 {
   "package": "com.byxz.mathassistant",
   "name": "数学助手",
-  "versionName": "2.21.0fix.1",
-  "versionCode": 250,
+  "versionName": "2.22.0",
+  "versionCode": 251,
   "appCategory": [
     "utilities"
   ],
@@ -50,6 +50,12 @@
         "component": "index"
       },
       "pages/Fit": {
+        "component": "index"
+      },
+      "pages/Trig": {
+        "component": "index"
+      },
+      "pages/History": {
         "component": "index"
       }
     }

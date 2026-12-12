@@ -37,8 +37,9 @@
 <script>
 import router from '@blueos.app.appmanager.router'
 import appGlobal from '../../common/core/app.js'
-import { saveKey } from '../../common/core/util.js'
+import { saveKey, loadKey, dropKey } from '../../common/core/util.js'
 import { fitPoints } from '../../common/core/fit.js'
+import { record } from '../../common/core/hist.js'
 import * as K from '../../common/core/keypad.js'
 
 const MODELS = [
@@ -69,6 +70,22 @@ export default {
 
   onShow() {
     appGlobal.bind(this.$app)
+    this.takeBack()
+  },
+
+  // History 页点条目后写回 ma_hist_back：进页读一次、读完清掉
+  takeBack() {
+    const self = this
+    loadKey('ma_hist_back', function (ok, v) {
+      if (!ok || !v) return
+      dropKey('ma_hist_back', null)
+      let it = null
+      try { it = JSON.parse(v) } catch (e) { return }
+      if (!it || it.k !== 'fit' || !it.e) return
+      self.text = it.e
+      self.pos = it.e.length
+      self.refresh()
+    })
   },
 
   buildModels() {
@@ -153,6 +170,7 @@ export default {
       return
     }
     saveKey('ma_fit_expr', this.res.expr, null)
+    record('fit', this.text, this.res.text + (this.sub ? (' · ' + this.sub) : ''))
     router.push({ uri: 'pages/Plot' })
   },
 

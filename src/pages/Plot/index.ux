@@ -277,6 +277,7 @@ import { differentiate, astText, compileAst } from '../../common/core/calculus.j
 import { descOf } from '../../common/core/keys.js'
 import { LIMITS, fits, clipCursor, clipText } from '../../common/core/limits.js'
 import * as K from '../../common/core/keypad.js'
+import { record } from '../../common/core/hist.js'
 
 const W = 400
 const H = 260
@@ -378,6 +379,7 @@ export default {
   onInit() {
     appGlobal.bind(this.$app)
     this.syncLink()
+    this.takeBack()
     this.keys = buildKeys()
     this.list = presets()
     this.presetIdx = 1
@@ -456,6 +458,21 @@ export default {
   },
 
   /** 重画入口：包一层 try/catch，绘制出错只显示错误，不把应用带崩 */
+  // History 页点条目后写回 ma_hist_back：进页读一次、读完清掉
+  takeBack() {
+    const self = this
+    loadKey('ma_hist_back', function (ok, v) {
+      if (!ok || !v) return
+      dropKey('ma_hist_back', null)
+      let it = null
+      try { it = JSON.parse(v) } catch (e) { return }
+      if (!it || it.k !== 'plot' || !it.e) return
+      self.expr = it.e
+      self.cur = it.e.length
+      self.update()
+    })
+  },
+
   update() {
     try {
       this.doUpdate()
@@ -1153,6 +1170,14 @@ export default {
   drawNow() {
     appGlobal.tap()
     this.update()
+    this.recordPlot()
+  },
+
+  /** 「绘制」按下的这一下写进统一历史：式子 + 视窗摘要 */
+  recordPlot() {
+    const e = String(this.expr || '').trim()
+    if (!e || !this.infoFinal) return
+    record('plot', e, this.infoFinal)
   },
 
   toggleEdit() {
