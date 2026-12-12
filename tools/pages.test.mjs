@@ -192,48 +192,49 @@ test('新加的键位确实在某一行里（不是被漏掉的静态模板）',
   assert.ok(calcKeyRows().length >= 12, '图像页键盘行数不足')
 })
 
-section('理科扩展（v2.0）')
+section('应用形态（v2.20.0：数学助手）')
 
-test('首页有化学/物理入口，manifest 注册了两个页面', () => {
-  assert.ok(src.Home.indexOf('goChem') >= 0, '首页缺化学入口')
-  assert.ok(src.Home.indexOf('goPhys') >= 0, '首页缺物理入口')
+test('manifest 只注册 8 个页，名称是数学助手', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
-  assert.ok(manifest.router.pages['pages/Chemistry'], 'manifest 缺 Chemistry')
-  assert.ok(manifest.router.pages['pages/Physics'], 'manifest 缺 Physics')
-  assert.equal(manifest.name, '理科助手')
+  assert.equal(manifest.name, '数学助手')
+  const pages = Object.keys(manifest.router.pages).sort()
+  assert.deepEqual(pages, ['pages/About', 'pages/Calc', 'pages/Circuit', 'pages/Eq', 'pages/Fit', 'pages/Home', 'pages/Mathlab', 'pages/Plot'])
+  for (const g of ['pages/Chemistry', 'pages/Physics', 'pages/Biology']) {
+    assert.ok(!manifest.router.pages[g], 'manifest 仍有 ' + g)
+  }
 })
 
-test('化学页有周期表/摩尔质量，物理页有公式计算', () => {
-  assert.ok(src.Chemistry.indexOf('pchips') >= 0)
-  assert.ok(src.Chemistry.indexOf('摩尔质量') >= 0)
-  assert.ok(src.Chemistry.indexOf('openPicker') >= 0)
-  assert.ok(src.Physics.indexOf('computePhysics') >= 0)
-  assert.ok(src.Physics.indexOf('fieldRows') >= 0)
+test('首页只有「数学」与「工具」两个分区，电路图从工具进入', () => {
+  assert.ok(src.Home.indexOf('数学助手') >= 0, '首页标题未改名')
+  assert.ok(src.Home.indexOf('goCircuit') >= 0, '首页缺电路图入口')
+  assert.ok(src.Home.indexOf('pages/Circuit') >= 0, '首页电路图跳转不对')
+  for (const g of ['goChem', 'goPhys', 'goBio', 'pages/Chemistry', 'pages/Physics', 'pages/Biology']) {
+    assert.ok(src.Home.indexOf(g) < 0, '首页仍有 ' + g)
+  }
+  assert.ok(src.Home.indexOf('>工具<') >= 0, '首页缺「工具」分区')
 })
 
-test('化学分页卡片 + 理科页字号接进设置', () => {
-  assert.ok(src.Chemistry.indexOf('FS_LAYOUT') >= 0)
-  assert.ok(src.Chemistry.indexOf('buildCards') >= 0)
-  assert.ok(src.Chemistry.indexOf('scroll-x') < 0, '化学页不应再靠横向滑动')
-  assert.ok(src.About.indexOf('prevFs') >= 0 && src.About.indexOf('nextFs') >= 0)
-  assert.ok(src.Physics.indexOf('fs{{fs}}') >= 0)
+test('三科页面与专属数据/内核都已移除', () => {
+  for (const n of ['Chemistry', 'Physics', 'Biology']) assert.ok(!src[n], '仍有页面 ' + n)
+  for (const f of ['elements.js', 'equations.js', 'biology.js']) {
+    assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'common', 'data', f)), '仍有数据 ' + f)
+  }
+  for (const f of ['chem.js', 'phys.js']) {
+    assert.ok(!fs.existsSync(path.join(ROOT, 'src', 'common', 'core', f)), '仍有内核 ' + f)
+  }
 })
 
-test('生物页、设置分页、绘制按钮都接好', () => {
-  assert.ok(src.Biology && src.Biology.indexOf('bioTopics') >= 0)
-  assert.ok(src.Home.indexOf('goBio') >= 0)
-  assert.ok(src.About.indexOf("setTab('display')") >= 0)
-  assert.ok(src.Plot.indexOf('drawNow') >= 0)
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
-  assert.ok(manifest.router.pages['pages/Biology'], 'manifest 缺 Biology')
+test('关于页不再有理科字号，标题与日志已更新', () => {
+  assert.ok(src.About.indexOf('prevFs') < 0 && src.About.indexOf('nextFs') < 0, '关于页仍有字号切换')
+  assert.ok(src.About.indexOf('理科页字号') < 0, '关于页仍有理科页字号')
+  assert.ok(src.About.indexOf('数学助手') >= 0, '关于页标题未改名')
+  assert.ok(src.About.indexOf("'2.20.0") >= 0, '关于页日志缺本版说明')
 })
 
-test('物理电路图入口和页面接好', () => {
+test('电路图页保留，且入口在首页工具区', () => {
   assert.ok(src.Circuit && src.Circuit.indexOf('tapSlot') >= 0 && src.Circuit.indexOf('tapNode') >= 0)
   assert.ok(src.Circuit.indexOf('实物图') >= 0)
-  assert.ok(src.Physics.indexOf('goCircuit') >= 0)
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
-  assert.ok(manifest.router.pages['pages/Circuit'], 'manifest 缺 Circuit')
+  assert.ok(src.Home.indexOf('@click="goCircuit"') >= 0)
 })
 
 test('每个输入键盘都有编辑键（◀ ← C ▶ 或等价）', () => {
@@ -246,10 +247,6 @@ test('每个输入键盘都有编辑键（◀ ← C ▶ 或等价）', () => {
     assert.ok(src.Fit.indexOf("'" + k + "'") >= 0, '求函数键盘缺 ' + k)
     assert.ok(src.Mathlab.indexOf("'" + k + "'") >= 0, '数学求解键盘缺 ' + k)
   }
-  // 化学式输入：光标左右 + 删 + 清空
-  assert.ok(src.Chemistry.indexOf('moveCur') >= 0, '化学式缺光标移动')
-  assert.ok(src.Chemistry.indexOf('fcur') >= 0, '化学式缺光标状态')
-  assert.ok(src.Chemistry.indexOf('@click="backspace"') >= 0 && src.Chemistry.indexOf('@click="clearAll"') >= 0, '化学式缺删除/清空')
 })
 
 const failed = results.filter(r => !r.ok)

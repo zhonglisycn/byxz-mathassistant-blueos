@@ -3,7 +3,7 @@
     <scroll class="scroll" scroll-y>
 
     <div class="toptitle">
-      <text class="t-title" style="font-size: 32px">理科助手</text>
+      <text class="t-title" style="font-size: 32px">数学助手</text>
 
 
     </div>
@@ -58,28 +58,12 @@
         <text class="row-go t-icon">›</text>
       </div>
 
-      <text class="sec" style="font-size: 23px">理科 · 物理 / 化学 / 生物</text>
+      <text class="sec" style="font-size: 23px">工具</text>
 
-      <div class="row" @click="goPhys">
+      <div class="row" @click="goCircuit">
         <div class="row-main">
-          <text class="row-title" style="font-size: 31px">物理</text>
-          <text class="row-sub" style="font-size: 23px">常用公式 · 电路图 · 代入计算</text>
-        </div>
-        <text class="row-go t-icon">›</text>
-      </div>
-
-      <div class="row" @click="goChem">
-        <div class="row-main">
-          <text class="row-title" style="font-size: 31px">化学</text>
-          <text class="row-sub" style="font-size: 23px">118 元素 · 分页卡片 · 摩尔质量</text>
-        </div>
-        <text class="row-go t-icon">›</text>
-      </div>
-
-      <div class="row" @click="goBio">
-        <div class="row-main">
-          <text class="row-title" style="font-size: 31px">生物</text>
-          <text class="row-sub" style="font-size: 23px">高中知识 · 细胞 · 遗传 · 生态</text>
+          <text class="row-title" style="font-size: 31px">电路图</text>
+          <text class="row-sub" style="font-size: 23px">元件搭建 · 串并联 · 读数</text>
         </div>
         <text class="row-go t-icon">›</text>
       </div>
@@ -120,9 +104,7 @@ export default {
   goMathlab() { appGlobal.tap(); router.push({ uri: 'pages/Mathlab' }) },
   goPlot() { appGlobal.tap(); router.push({ uri: 'pages/Plot' }) },
   goFit() { appGlobal.tap(); router.push({ uri: 'pages/Fit' }) },
-  goChem() { appGlobal.tap(); router.push({ uri: 'pages/Chemistry' }) },
-  goPhys() { appGlobal.tap(); router.push({ uri: 'pages/Physics' }) },
-  goBio() { appGlobal.tap(); router.push({ uri: 'pages/Biology' }) },
+  goCircuit() { appGlobal.tap(); router.push({ uri: 'pages/Circuit' }) },
   goAbout() { appGlobal.tap(); router.push({ uri: 'pages/About' }) }
 }
 </script>

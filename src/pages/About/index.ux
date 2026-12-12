@@ -82,17 +82,6 @@
         <text class="sec" style="font-size: 23px">显示设置</text>
         <div class="row">
           <div class="row-main">
-            <text class="row-title" style="font-size: 31px">理科页字号</text>
-            <text class="row-sub" style="font-size: 23px">{{fsName}}号 · 化学/物理/生物页面</text>
-          </div>
-          <div class="seg">
-            <div class="seg-btn" @click="prevFs"><text class="t-seg t-icon">‹</text></div>
-            <text class="seg-val" style="font-size: 27px">{{fsName}}</text>
-            <div class="seg-btn" @click="nextFs"><text class="t-seg t-icon">›</text></div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-main">
             <text class="row-title" style="font-size: 31px">全部显示</text>
             <text class="row-sub" style="font-size: 23px">{{full ? '精确模式显示完整数字' : '长数字显示首尾和位数'}}</text>
           </div>
@@ -111,12 +100,6 @@
             <div class="seg-btn" @click="flipLink"><text class="t-seg t-icon">‹</text></div>
             <text class="seg-val" style="font-size: 23px; min-width: 76px">{{link ? '连线' : '点阵'}}</text>
             <div class="seg-btn" @click="flipLink"><text class="t-seg t-icon">›</text></div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-main">
-            <text class="row-title" style="font-size: 29px">字号说明</text>
-            <text class="row-sub" style="font-size: 23px">小：元素 6 页；中：8 页；大：8 页但字更大。详情、摩尔质量和物理公式一起变</text>
           </div>
         </div>
       </div>
@@ -145,8 +128,8 @@
         <text class="sec" style="font-size: 23px">关于</text>
         <div class="row">
           <div class="row-main">
-            <text class="row-title" style="font-size: 31px">理科助手 v2.19.0（GT2 移植）</text>
-            <text class="row-sub" style="font-size: 23px">计算器 · 方程 · 图像 · 化学 · 物理 · 生物 · 电路</text>
+            <text class="row-title" style="font-size: 31px">数学助手 v2.20.0（GT2 移植）</text>
+            <text class="row-sub" style="font-size: 23px">计算器 · 求解 · 方程 · 图像 · 拟合 · 电路</text>
           </div>
         </div>
 
@@ -194,29 +177,15 @@
 
         <div class="row">
           <div class="row-main">
-            <text class="row-title" style="font-size: 29px">化学</text>
-            <text class="row-sub" style="font-size: 23px">118 种元素分页卡片，默认 16 张/页、共 8 页；卡片显示原子量、s/p/d/f 区，底色按区固定。点元素看性质与方程式；方程式页可按物质查询（点选多个物质做 AND 检索）；摩尔质量支持括号和结晶水</text>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="row-main">
-            <text class="row-title" style="font-size: 29px">物理</text>
-            <text class="row-sub" style="font-size: 23px">速度、牛顿第二定律、功和功率、欧姆定律、密度、压强、液体压强、理想气体、波速、动能势能、热量 11 个公式；新增电路图编辑器：先选元件再点线段放置、串/并联判断、开关通断、电流表读数，并可转实物图</text>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="row-main">
-            <text class="row-title" style="font-size: 29px">生物</text>
-            <text class="row-sub" style="font-size: 23px">高中生物：细胞结构与功能、细胞代谢、遗传与变异、生命活动调节、生态系统，按知识点分页阅读</text>
+            <text class="row-title" style="font-size: 29px">电路图</text>
+            <text class="row-sub" style="font-size: 23px">元件搭建：先选元件再点线段放置；串/并联判断、开关通断、电流表读数，可切实物图</text>
           </div>
         </div>
 
         <div class="row">
           <div class="row-main">
             <text class="row-title" style="font-size: 29px">开源与致谢</text>
-            <text class="row-sub" style="font-size: 23px">MIT 许可。计算器界面与配色参考 Open_Modular_Boardgame_Companion（MIT，MinimumBubble11）；表达式解析、方程求解、函数图像与求导为本工程实现。元素性质/方程式数据取自轻元素 1.0.6；电路求解器、元件符号与实物外观移植自 circuit-lab（MIT）；图像直绘方式参考 函数绘制器 1.1.0；元素物理常数（电负性/熔点/沸点/密度/发现年份）核对自 元素周期表 Pro 公开数据</text>
+            <text class="row-sub" style="font-size: 23px">MIT 许可。计算器界面与配色参考 Open_Modular_Boardgame_Companion（MIT，MinimumBubble11）；表达式解析、方程求解、函数图像与求导为本工程实现。电路求解器、元件符号与实物外观移植自 circuit-lab（MIT）；图像直绘方式参考 函数绘制器 1.1.0</text>
           </div>
         </div>
 
@@ -237,7 +206,7 @@ import { descList } from '../../common/core/keys.js'
 /** 关于页一屏只渲染一页按键说明（默认收起）：全量 63 行一次性铺开，真机会明显卡 */
 const KEYS = descList()
 const K_PER = 12
-const LOG_RAW = '2.17.6 关于页去掉与使用者相关的描述（数据来源与实测措辞）；2.17.5 按键说明改成「键名一行、说明一行」的自适应卡片（sin 这类长说明不再被截），每页 12 条；2.17.4 关于页提速：按键说明默认收起、按 12 条分页，更新日志默认只显示最近两条（原来一进关于页就铺 63 行 + 一段长文本）；2.17.3 按键说明补齐（新增 cot/sec/csc/log2/exp/int/mod/n$/|x|/变量键），超级阶乘写明上限 60；2.17.2 阶乘上限还原 10000，乘法改分治 + Karatsuba（10000! 约 77ms），计算器页每帧 6ms 分段推进；2.17.1 阶乘改用分治相乘（1500! 从约 9ms 降到约 2.6ms）并做结果缓存，计算器页改为每帧 6ms 分段推进（不再卡界面）；2.17.0 根据点求函数改成计算器样式；阶乘上限 1500（改用 1e7 进制，1500! 约 9ms）；结果显示循环节（1/3 = 0.(3)）；一元二次无理根用根号式表示（x^2+x-1=0 → (−1 ± √5)/2）；2.16.1 方程求解自由式补退格/清空键，数学求解页换成计算器样式（大显示区 + 动作胶囊 + 77px 键）；2.16.0 键盘编辑键补齐（图像页表达式键盘加 ◀ ← C ▶、化学式输入支持光标左右移动）；2.15.9 根据点求函数整页压进一屏（键盘四行不再被截：去掉 pad 的 flex:1、压缩各块高度）；2.15.8 根据点求函数顶栏改 flow 三列（标题不再跑左上、返回键可见）；2.15.7 修复图像页「绘制出错：brief is not defined」（补回 brief/cell 两个工具函数）；2.15.6 根据点求函数「示例」统一为括号点列写法，四个模型各有能看出形状的样例；2.15.5 根据点求函数：键盘补左右括号，二次拟合三点共线时给出说明；2.15.4 五个数学页键盘统一到 common/core/keypad.js（同键序、同分类、同配色）；2.15.3「＝ 计算」置于键盘最上、编辑键紧随其下；2.15.2 编辑键与计算键移到键盘顶部；2.15.1 键盘按类别重排、同类同色；2.15.0 计算器新增 cot／sec／csc／mod／log2／int（取整）／n$（超级阶乘）；2.14.1 计算器加「历史」（最多 20 条）；2.14.0 图像页改 canvas 直绘，加坐标轴与共用纵轴；2.13.8 方程式查询按键加大到 92×46；2.13.7 方程式按物质查询、图像页 x/y 轴；2.13.6 曲线一次性绘制（修模拟器崩溃）；2.13.5 修 Plot 模板错位导致的 no type 崩溃'
+const LOG_RAW = '2.20.0 更名数学助手：移除物理/化学/生物三科页面及其数据与内核（化学元素、方程式、物理公式、生物知识点），首页改为「数学 + 工具」，电路图入口移到「工具」；换用新的函数曲线图标；2.17.6 关于页去掉与使用者相关的描述（数据来源与实测措辞）；2.17.5 按键说明改成「键名一行、说明一行」的自适应卡片（sin 这类长说明不再被截），每页 12 条；2.17.4 关于页提速：按键说明默认收起、按 12 条分页，更新日志默认只显示最近两条（原来一进关于页就铺 63 行 + 一段长文本）；2.17.3 按键说明补齐（新增 cot/sec/csc/log2/exp/int/mod/n$/|x|/变量键），超级阶乘写明上限 60；2.17.2 阶乘上限还原 10000，乘法改分治 + Karatsuba（10000! 约 77ms），计算器页每帧 6ms 分段推进；2.17.1 阶乘改用分治相乘（1500! 从约 9ms 降到约 2.6ms）并做结果缓存，计算器页改为每帧 6ms 分段推进（不再卡界面）；2.17.0 根据点求函数改成计算器样式；阶乘上限 1500（改用 1e7 进制，1500! 约 9ms）；结果显示循环节（1/3 = 0.(3)）；一元二次无理根用根号式表示（x^2+x-1=0 → (−1 ± √5)/2）；2.16.1 方程求解自由式补退格/清空键，数学求解页换成计算器样式（大显示区 + 动作胶囊 + 77px 键）；2.16.0 键盘编辑键补齐（图像页表达式键盘加 ◀ ← C ▶、化学式输入支持光标左右移动）；2.15.9 根据点求函数整页压进一屏（键盘四行不再被截：去掉 pad 的 flex:1、压缩各块高度）；2.15.8 根据点求函数顶栏改 flow 三列（标题不再跑左上、返回键可见）；2.15.7 修复图像页「绘制出错：brief is not defined」（补回 brief/cell 两个工具函数）；2.15.6 根据点求函数「示例」统一为括号点列写法，四个模型各有能看出形状的样例；2.15.5 根据点求函数：键盘补左右括号，二次拟合三点共线时给出说明；2.15.4 五个数学页键盘统一到 common/core/keypad.js（同键序、同分类、同配色）；2.15.3「＝ 计算」置于键盘最上、编辑键紧随其下；2.15.2 编辑键与计算键移到键盘顶部；2.15.1 键盘按类别重排、同类同色；2.15.0 计算器新增 cot／sec／csc／mod／log2／int（取整）／n$（超级阶乘）；2.14.1 计算器加「历史」（最多 20 条）；2.14.0 图像页改 canvas 直绘，加坐标轴与共用纵轴；2.13.8 方程式查询按键加大到 92×46；2.13.7 方程式按物质查询、图像页 x/y 轴；2.13.6 曲线一次性绘制（修模拟器崩溃）；2.13.5 修 Plot 模板错位导致的 no type 崩溃'
 const LOG_ALL = LOG_RAW.split(/；(?=2\.)/).map(function (one) {
   const i = one.indexOf(' ')
   return { ver: one.slice(0, i), txt: one.slice(i + 1) }
@@ -250,7 +219,6 @@ export default {
     exact: false,
     vib: true,
     fs: 1,
-    fsName: '中',
     full: false,
     descs: KEYS,
     kTotal: KEYS.length,
@@ -273,7 +241,6 @@ export default {
     this.exact = appGlobal.exactOn()
     this.vib = appGlobal.vibOn()
     this.fs = appGlobal.fsOn()
-    this.fsName = this.fs === 0 ? '小' : this.fs === 2 ? '大' : '中'
     this.full = appGlobal.fullOn()
     this.link = appGlobal.linkOn()
   },
@@ -286,8 +253,6 @@ export default {
   flipDeg() { appGlobal.tap(); appGlobal.setDeg(!appGlobal.degOn()); this.sync() },
   flipExact() { appGlobal.tap(); appGlobal.setExact(!appGlobal.exactOn()); this.sync() },
   flipVib() { appGlobal.tap(); appGlobal.setVib(!appGlobal.vibOn()); this.sync() },
-  prevFs() { appGlobal.tap(); appGlobal.setFs(appGlobal.fsOn() - 1); this.sync() },
-  nextFs() { appGlobal.tap(); appGlobal.setFs(appGlobal.fsOn() + 1); this.sync() },
   flipFull() { appGlobal.tap(); appGlobal.setFull(!appGlobal.fullOn()); this.sync() },
   flipLink() { appGlobal.tap(); appGlobal.setLink(!appGlobal.linkOn()); this.sync() },
 

@@ -1,8 +1,8 @@
 {
   "package": "com.byxz.mathassistant",
-  "name": "理科助手",
-  "versionName": "2.19.0",
-  "versionCode": 247,
+  "name": "数学助手",
+  "versionName": "2.20.0",
+  "versionCode": 248,
   "appCategory": [
     "utilities"
   ],
@@ -41,15 +41,6 @@
         "component": "index"
       },
       "pages/About": {
-        "component": "index"
-      },
-      "pages/Chemistry": {
-        "component": "index"
-      },
-      "pages/Physics": {
-        "component": "index"
-      },
-      "pages/Biology": {
         "component": "index"
       },
       "pages/Circuit": {

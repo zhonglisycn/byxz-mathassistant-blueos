@@ -107,7 +107,7 @@ export function createApp(opts) {
     _warnOnce() {
       if (this._warned) return
       this._warned = true
-      warn('理科助手：拿不到 app.$def 共享容器，设置改用 storage / 本页副本兜底')
+      warn('数学助手：拿不到 app.$def 共享容器，设置改用 storage / 本页副本兜底')
     },
 
     /** 把值发到共享宿主（没有宿主时静默，本页副本照常可用） */
@@ -167,7 +167,7 @@ export function createApp(opts) {
       return isBool(this.vib) ? this.vib : DEFAULTS.vib
     },
 
-    /** 理科页字号：0 小 / 1 中 / 2 大 */
+    /** 字号：0 小 / 1 中 / 2 大（留存档兼容，当前无页面消费） */
     fsOn() {
       const b = sh.bag()
       if (b && isFs(b.fs)) return b.fs

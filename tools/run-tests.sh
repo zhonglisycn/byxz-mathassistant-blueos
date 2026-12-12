@@ -44,9 +44,6 @@ echo ""
 echo "############ uitest（页面几何/分叉逻辑） ############"
 node tools/uitest.mjs || fail=1
 
-echo ""
-echo "############ chemuitest（方程式分类/过滤/分页） ############"
-node tools/chemuitest.mjs || fail=1
 
 echo ""
 if [ "$fail" = "0" ]; then echo "全部测试通过"; else echo "存在失败用例"; exit 1; fi
